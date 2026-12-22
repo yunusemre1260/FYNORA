@@ -21,10 +21,10 @@ export function Brand({ light = false, compact = false }: { light?: boolean; com
 const iconProps = { className: 'h-4 w-4', strokeWidth: 2 };
 
 export default function AppLayout() {
-  const { session, logout, isSuperAdmin } = useAuth();
+  const { session, logout, isSuperAdmin, canManage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdminArea = location.pathname.startsWith('/yonetim') && isSuperAdmin;
+  const isAdminArea = location.pathname.startsWith('/yonetim') && canManage;
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
 
@@ -50,7 +50,7 @@ export default function AppLayout() {
     { to: '/yonetim/ilanlar', label: 'Moderasyon', icon: ClipboardCheck },
     { to: '/yonetim/talepler', label: 'Sahiplik Talepleri', icon: Scale },
     { to: '/yonetim/eslesmeler', label: 'Eşleşmeler', icon: Sparkles },
-    { to: '/yonetim/kategoriler', label: 'Kategoriler', icon: FolderTree },
+    ...(isSuperAdmin ? [{ to: '/yonetim/kategoriler', label: 'Kategoriler', icon: FolderTree }] : []),
   ];
   const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link ${isActive ? 'nav-link-active' : ''}`;
   const mobileLink = ({ isActive }: { isActive: boolean }) => `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive ? 'bg-white text-ink-900 shadow-sm ring-1 ring-ink-100' : 'text-ink-600 hover:bg-ink-50'}`;
@@ -104,7 +104,7 @@ export default function AppLayout() {
             <nav className="hidden items-center gap-0.5 rounded-xl bg-ink-50/70 p-1 lg:flex">
               <NavLink to="/ilanlar" className={linkClass}><Compass {...iconProps} />İlanlar</NavLink>
               {session && userLinks.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}><l.icon {...iconProps} />{l.label}</NavLink>)}
-              {session && isSuperAdmin && <NavLink to="/yonetim" className={linkClass}><ShieldCheck {...iconProps} />Yönetim</NavLink>}
+              {session && canManage && <NavLink to="/yonetim" className={linkClass}><ShieldCheck {...iconProps} />Yönetim</NavLink>}
             </nav>
           </div>
           <div className="flex items-center gap-1.5">
@@ -132,7 +132,7 @@ export default function AppLayout() {
           <nav className="border-t border-ink-100 bg-white px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               <NavLink to="/ilanlar" className={mobileLink}>İlanlar</NavLink>
-              {session && [...userLinks, { to: '/panel/profil', label: 'Profil', icon: UserRound }, ...(isSuperAdmin ? adminLinks : [])].map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={mobileLink}>{l.label}</NavLink>)}
+              {session && [...userLinks, { to: '/panel/profil', label: 'Profil', icon: UserRound }, ...(canManage ? adminLinks : [])].map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={mobileLink}>{l.label}</NavLink>)}
               {!session && <><NavLink to="/giris" className={mobileLink}>Giriş</NavLink><NavLink to="/kayit" className={mobileLink}>Kayıt Ol</NavLink></>}
               {session && <button className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600" onClick={() => { logout(); navigate('/'); }}><LogOut className="h-4 w-4" />Çıkış Yap</button>}
             </div>

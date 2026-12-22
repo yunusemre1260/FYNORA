@@ -11,6 +11,7 @@ import com.fynora.user.entity.User;
  * @param fullName           ad-soyad
  * @param email              e-posta
  * @param role               global rol (ör. {@code USER})
+ * @param institutionManager en az bir kurumda yönetici mi (yalnızca arayüz menüsü için; yetki sunucuda doğrulanır)
  * @param accessToken        JWT access token
  * @param tokenType          token türü ({@code Bearer})
  * @param expiresInSeconds  token geçerlilik süresi (saniye)
@@ -20,16 +21,18 @@ public record AuthResponse(
         String fullName,
         String email,
         String role,
+        boolean institutionManager,
         String accessToken,
         String tokenType,
         long expiresInSeconds) {
 
-    public static AuthResponse of(User user, String accessToken, long expiresInSeconds) {
+    public static AuthResponse of(User user, boolean institutionManager, String accessToken, long expiresInSeconds) {
         return new AuthResponse(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getGlobalRole().name(),
+                institutionManager,
                 accessToken,
                 "Bearer",
                 expiresInSeconds);

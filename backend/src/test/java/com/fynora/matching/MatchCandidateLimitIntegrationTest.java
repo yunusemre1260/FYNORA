@@ -38,7 +38,9 @@ import org.springframework.transaction.annotation.Transactional;
 })
 class MatchCandidateLimitIntegrationTest {
 
-    private static final Instant BASE = Instant.parse("2026-12-01T10:00:00Z");
+    // Bilinçli olarak eski bir tarih: aday limiti 1 olduğu için, yerel veritabanındaki güncel demo ilanları
+    // 30 günlük tarih penceresine girerse tek aday hakkını alıp testi yanıltır.
+    private static final Instant BASE = Instant.parse("2020-01-15T10:00:00Z");
 
     @Autowired
     private MatchOrchestrationService orchestrationService;

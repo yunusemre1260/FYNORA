@@ -46,6 +46,8 @@ export default function App() {
               <Route path="yonetim/talepler/:id" element={<AdminClaimDetailPage />} />
               <Route path="yonetim/eslesmeler" element={<AdminMatchesPage />} />
               <Route path="yonetim/eslesmeler/:id" element={<AdminMatchDetailPage />} />
+            </Route>
+            <Route element={<ProtectedRoute superAdmin />}>
               <Route path="yonetim/kategoriler" element={<AdminCategoriesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

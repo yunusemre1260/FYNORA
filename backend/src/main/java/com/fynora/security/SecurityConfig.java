@@ -1,8 +1,11 @@
 package com.fynora.security;
 
+import com.fynora.institution.service.InstitutionAccessService;
 import tools.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +14,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -52,6 +56,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper,
+            JwtAuthenticationConverter jwtAuthenticationConverter,
             @Value("${fynora.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource(allowedOrigins)))
@@ -73,7 +78,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/institutions/*/reports").hasAnyRole("SUPER_ADMIN", "INSTITUTION_MANAGER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint(restAuthenticationEntryPoint(objectMapper)))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(restAuthenticationEntryPoint(objectMapper))
@@ -116,18 +121,40 @@ public class SecurityConfig {
      * Token'daki {@code role} talebini {@code ROLE_<ROL>} yetkisine çevirir.
      * Global rol (USER/SUPER_ADMIN) ile kurum rolleri ayrı kavramlardır;
      * kurum yetkileri token'a taşınmaz, üyelik kayıtlarından çözümlenir.
+     *
+     * <p>Kullanıcı en az bir kurumda yöneticiyse {@code ROLE_INSTITUTION_MANAGER} yetkisi her istekte
+     * veritabanından eklenir; yöneticilik kaldırıldığında token süresi beklenmeden geçersiz olur.
+     * Hangi kurumu yönetebildiği ayrıca servis katmanında doğrulanır.</p>
      */
     @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+    public JwtAuthenticationConverter jwtAuthenticationConverter(
+            ObjectProvider<InstitutionAccessService> institutionAccessService) {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
             if (role == null || role.isBlank()) {
                 return List.of();
             }
-            return List.of(new SimpleGrantedAuthority("ROLE_" + role));
+            List<GrantedAuthority> authorities = new ArrayList<>();
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+            if ("USER".equals(role)
+                    && isInstitutionManager(institutionAccessService.getIfAvailable(), jwt.getSubject())) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_INSTITUTION_MANAGER"));
+            }
+            return authorities;
         });
         return converter;
+    }
+
+    private static boolean isInstitutionManager(InstitutionAccessService accessService, String subject) {
+        if (accessService == null || subject == null) {
+            return false;
+        }
+        try {
+            return accessService.hasAnyManagerRole(Long.valueOf(subject));
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** Şifreler BCrypt algoritması ile özetlenir; düz metin asla saklanmaz. */

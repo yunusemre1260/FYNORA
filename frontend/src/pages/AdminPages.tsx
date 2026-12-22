@@ -39,7 +39,7 @@ export function AdminDashboardPage() {
       </div>
       <div className="card mt-6 p-6 text-sm leading-relaxed text-ink-600">
         <h2 className="font-display text-xl font-semibold text-ink-900">Kapsam notu</h2>
-        <p className="mt-2">Backend’de kurum listeleme, kullanıcı/rol yönetimi gibi genel yönetim uç noktaları bulunmamaktadır; bu ekranlarda yalnızca gerçek API’lerle desteklenen işlemler gösterilir. Kurum yöneticisi erişimi için backend’de global rol/authority eşlemesi gereklidir.</p>
+        <p className="mt-2">Kurum yöneticileri yalnızca kendi kurumlarına ait kayıtları görür ve yönetir. Süper yönetici tüm kurumların kayıtlarına erişir.</p>
       </div>
     </div>
   );

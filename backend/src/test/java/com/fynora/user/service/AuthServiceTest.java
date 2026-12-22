@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
+import com.fynora.institution.service.InstitutionAccessService;
 import com.fynora.security.JwtService;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
@@ -45,11 +46,14 @@ class AuthServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private InstitutionAccessService institutionAccessService;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder, jwtService);
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, institutionAccessService);
     }
 
     // --- Kayıt ---

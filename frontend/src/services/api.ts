@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 import type { ApiResponse, ErrorResponse } from '../types/api';
 
 const STORAGE_KEY = 'fynora_session';
-export interface StoredSession { accessToken: string; expiresAt: number; user: { id: number; fullName: string; email: string; role: 'USER' | 'SUPER_ADMIN' }; }
+export interface StoredSession { accessToken: string; expiresAt: number; user: { id: number; fullName: string; email: string; role: 'USER' | 'SUPER_ADMIN'; institutionManager?: boolean }; }
 
 export function getStoredSession(): StoredSession | null {
   try {

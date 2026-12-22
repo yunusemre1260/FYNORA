@@ -2,6 +2,7 @@ package com.fynora.user.service;
 
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
+import com.fynora.institution.service.InstitutionAccessService;
 import com.fynora.security.JwtService;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
@@ -37,11 +38,14 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final InstitutionAccessService institutionAccessService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       InstitutionAccessService institutionAccessService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.institutionAccessService = institutionAccessService;
     }
 
     @Transactional
@@ -82,7 +86,8 @@ public class AuthService {
     }
 
     private AuthResponse toAuthResponse(User user) {
-        return AuthResponse.of(user, jwtService.generateAccessToken(user), jwtService.accessTokenValiditySeconds());
+        return AuthResponse.of(user, institutionAccessService.hasAnyManagerRole(user.getId()),
+                jwtService.generateAccessToken(user), jwtService.accessTokenValiditySeconds());
     }
 
     private static String normalizeEmail(String email) {

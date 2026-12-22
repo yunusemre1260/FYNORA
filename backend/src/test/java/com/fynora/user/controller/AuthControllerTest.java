@@ -41,7 +41,7 @@ class AuthControllerTest {
     @Test
     void register_validRequest_returns201WithUserAndToken() throws Exception {
         when(authService.register(any(RegisterRequest.class))).thenReturn(
-                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", "jwt-token", "Bearer", 3600L));
+                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", false, "jwt-token", "Bearer", 3600L));
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -66,7 +66,7 @@ class AuthControllerTest {
     void register_roleFieldsInPayload_areIgnored() throws Exception {
         // İstek gövdesine sızdırılan rol alanları yok sayılır; rol yalnızca serviste atanır.
         when(authService.register(any(RegisterRequest.class))).thenReturn(
-                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", "jwt-token", "Bearer", 3600L));
+                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", false, "jwt-token", "Bearer", 3600L));
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -132,7 +132,7 @@ class AuthControllerTest {
     @Test
     void login_validCredentials_returns200WithToken() throws Exception {
         when(authService.login(any(LoginRequest.class))).thenReturn(
-                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", "jwt-token", "Bearer", 3600L));
+                new AuthResponse(1L, "Ali Veli", "ali@example.com", "USER", false, "jwt-token", "Bearer", 3600L));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

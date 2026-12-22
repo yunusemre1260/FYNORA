@@ -60,7 +60,7 @@ export function ProfilePage() {
       <div className="card space-y-4 p-6">
         <div><p className="label">Ad Soyad</p><p className="font-semibold">{session?.user.fullName}</p></div>
         <div><p className="label">E-posta</p><p className="font-semibold">{session?.user.email}</p></div>
-        <div><p className="label">Global rol</p><p className="font-semibold">{session?.user.role === 'SUPER_ADMIN' ? 'Süper Yönetici' : 'Kullanıcı'}</p></div>
+        <div><p className="label">Global rol</p><p className="font-semibold">{session?.user.role === 'SUPER_ADMIN' ? 'Süper Yönetici' : session?.user.institutionManager ? 'Kurum Yöneticisi' : 'Kullanıcı'}</p></div>
         <p className="rounded-xl bg-sand-50 p-3 text-xs leading-relaxed text-ink-400">Oturumunuz sekme kapanınca sonlanır; token tarayıcı kalıcı depolamasına yazılmaz. Token süresi dolduğunda otomatik olarak giriş sayfasına yönlendirilirsiniz.</p>
       </div>
     </div>
