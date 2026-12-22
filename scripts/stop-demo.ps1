@@ -2,10 +2,16 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 # Loglar %TEMP%\fynora-demo altinda tutulur. Eski surumden kalan PID dosyalari
 # (proje ici logs\demo) geriye donuk uyumluluk icin yine kontrol edilir.
-$logDir = Join-Path $env:TEMP 'fynora-demo'
+# %TEMP% kisa (8.3) ad dondurebilir (or. MS9AC9~1); PowerShell bu yolda Remove-Item ile hata verir.
+# Bu nedenle ayni klasorun uzun yolu kullanilir.
+$logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp\fynora-demo'
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
 $legacyLogDir = Join-Path $root 'logs\demo'
 $logFile = Join-Path $logDir 'launcher.log'
+
+function Remove-Quiet([string]$path) {
+  try { [System.IO.File]::Delete($path) } catch { }
+}
 
 function Write-Log([string]$msg) {
   $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
@@ -34,13 +40,13 @@ foreach ($name in @('backend', 'frontend')) {
   $procId = 0
   if (-not [int]::TryParse($raw, [ref]$procId)) {
     $messages += "$name PID dosyasi gecersiz; dokunulmadi."
-    Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
+    Remove-Quiet $pidFile
     continue
   }
   $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$procId" -ErrorAction SilentlyContinue
   if (-not $proc) {
     $messages += "$name zaten kapanmis (PID $procId)."
-    Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
+    Remove-Quiet $pidFile
     continue
   }
   $cmd = [string]$proc.CommandLine
@@ -53,7 +59,7 @@ foreach ($name in @('backend', 'frontend')) {
   Write-Log ("Durduruluyor: " + $name + " PID=" + $procId)
   & taskkill.exe /PID $procId /T /F *> $null
   $messages += "$name durduruldu (PID $procId)."
-  Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
+  Remove-Quiet $pidFile
 }
 }
 

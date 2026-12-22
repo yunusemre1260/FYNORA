@@ -1,9 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 # Loglar %TEMP%\fynora-demo altinda tutulur (proje klasoru ve OneDrive senkronizasyonu etkilenmesin).
-$logDir = Join-Path $env:TEMP 'fynora-demo'
+# %TEMP% kisa (8.3) ad dondurebilir (or. MS9AC9~1); PowerShell bu yolda Remove-Item ile hata verir.
+# Bu nedenle ayni klasorun uzun yolu kullanilir.
+$logDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp\fynora-demo'
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
 $logFile = Join-Path $logDir 'launcher.log'
+
+function Remove-Quiet([string]$path) {
+  try { [System.IO.File]::Delete($path) } catch { }
+}
 
 function Write-Log([string]$msg) {
   $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
@@ -148,8 +154,8 @@ try {
   } else {
     $outLog = Join-Path $logDir 'backend.log'
     $errLog = Join-Path $logDir 'backend.err.log'
-    if (Test-Path $outLog) { Remove-Item $outLog -Force -ErrorAction SilentlyContinue }
-    if (Test-Path $errLog) { Remove-Item $errLog -Force -ErrorAction SilentlyContinue }
+    if (Test-Path $outLog) { Remove-Quiet $outLog }
+    if (Test-Path $errLog) { Remove-Quiet $errLog }
     $mvnw = Join-Path $root 'backend\mvnw.cmd'
     $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$mvnw`" -B -q spring-boot:run" -WorkingDirectory (Join-Path $root 'backend') -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
     Set-Content -Path (Join-Path $logDir 'backend.pid') -Value $proc.Id -Encoding ASCII
@@ -196,8 +202,8 @@ try {
     $viteJs = Join-Path $frontendDir 'node_modules\vite\bin\vite.js'
     $outLog = Join-Path $logDir 'frontend.log'
     $errLog = Join-Path $logDir 'frontend.err.log'
-    if (Test-Path $outLog) { Remove-Item $outLog -Force -ErrorAction SilentlyContinue }
-    if (Test-Path $errLog) { Remove-Item $errLog -Force -ErrorAction SilentlyContinue }
+    if (Test-Path $outLog) { Remove-Quiet $outLog }
+    if (Test-Path $errLog) { Remove-Quiet $errLog }
     $proc = Start-Process -FilePath $node.Source -ArgumentList "`"$viteJs`" --port 5173 --strictPort" -WorkingDirectory $frontendDir -PassThru -WindowStyle Hidden -RedirectStandardOutput $outLog -RedirectStandardError $errLog
     Set-Content -Path (Join-Path $logDir 'frontend.pid') -Value $proc.Id -Encoding ASCII
     Write-Log ("Frontend baslatildi PID=" + $proc.Id)
