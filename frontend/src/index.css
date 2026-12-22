@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface: #ffffff;
+  --surface-muted: #fbfaf7;
+  --line: #e8edf3;
+  --shadow-card: 0 1px 2px rgba(11,18,32,.04), 0 10px 30px -18px rgba(11,18,32,.16);
+  --radius-card: 1.125rem;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-sand-50 text-ink-900 font-sans antialiased; text-rendering: optimizeLegibility; }
+  ::selection { @apply bg-brand-200 text-ink-900; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-sand-50; }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+}
+
+@layer components {
+  .card { @apply bg-white rounded-2xl border border-ink-100/90 shadow-card transition-all duration-300 ease-spring; }
+  .card-interactive { @apply card hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-float; }
+  .panel { @apply bg-white/80 backdrop-blur-xl border border-white/70 shadow-card; }
+  .input { @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-300 outline-none transition duration-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
+  .label { @apply block text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500 mb-1.5; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-spring active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100; }
+  .btn-primary { @apply btn bg-ink-900 text-white hover:bg-brand-700 shadow-sm hover:shadow-float; }
+  .btn-brand { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm hover:shadow-float; }
+  .btn-outline { @apply btn border border-ink-200 bg-white text-ink-800 hover:border-ink-300 hover:bg-ink-50; }
+  .btn-ghost { @apply btn text-ink-500 hover:bg-ink-50 hover:text-ink-900; }
+  .btn-danger { @apply btn bg-coral text-white hover:bg-red-700 shadow-sm; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em]; }
+  .link { @apply text-brand-700 font-semibold hover:text-brand-900 transition-colors; }
+  .nav-link { @apply relative flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold text-ink-500 transition-all duration-200 hover:bg-ink-50 hover:text-ink-900; }
+  .nav-link-active { @apply bg-white text-ink-900 shadow-sm ring-1 ring-ink-100; }
+  .eyebrow { @apply text-[11px] font-extrabold uppercase tracking-[0.18em] text-brand-700; }
+  .field { @apply space-y-1.5; }
+  .divider { @apply h-px w-full bg-gradient-to-r from-transparent via-ink-100 to-transparent; }
+  .skeleton { @apply relative overflow-hidden rounded-xl bg-ink-100/80; }
+  .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent; animation: shimmer 1.6s infinite; }
+  .toast { @apply pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/10 bg-ink-900 px-4 py-3 text-sm font-medium text-white shadow-float; }
+  .table-row { @apply transition-colors hover:bg-sand-50/80; }
+}
+
+.hero-grid {
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 60% 40%, black 20%, transparent 75%);
+}
+.noise-overlay { background-image: radial-gradient(rgba(255,255,255,.14) 0.5px, transparent 0.5px); background-size: 4px 4px; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(var(--r,0deg)); } 50% { transform: translateY(-8px) rotate(var(--r,0deg)); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: rise .5s cubic-bezier(.22,1,.36,1) both; }
+.animate-floaty { animation: floaty 6s ease-in-out infinite; }
+.animate-toast { animation: toast-in .25s cubic-bezier(.22,1,.36,1) both; }
+.delay-1 { animation-delay: .06s; } .delay-2 { animation-delay: .12s; } .delay-3 { animation-delay: .18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

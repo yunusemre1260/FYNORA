@@ -1,0 +1,285 @@
+package com.fynora.notification.service;
+
+import com.fynora.claim.entity.OwnershipClaim;
+import com.fynora.common.exception.ApiException;
+import com.fynora.institution.entity.Institution.InstitutionStatus;
+import com.fynora.institution.entity.InstitutionMembership.InstitutionRole;
+import com.fynora.institution.repository.InstitutionMembershipRepository;
+import com.fynora.matching.entity.MatchSuggestion;
+import com.fynora.notification.dto.NotificationResponse;
+import com.fynora.notification.dto.ReadAllResponse;
+import com.fynora.notification.dto.UnreadCountResponse;
+import com.fynora.notification.entity.Notification;
+import com.fynora.notification.entity.Notification.NotificationType;
+import com.fynora.notification.repository.NotificationRepository;
+import com.fynora.security.CurrentUserService;
+import com.fynora.user.entity.User;
+import com.fynora.user.entity.User.UserStatus;
+import com.fynora.user.repository.UserRepository;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Merkezi uygulama içi bildirim servisi.
+ *
+ * <ul>
+ *   <li>Tüm bildirimler, ilgili iş işleminin (talep oluşturma/onay/ret/iptal, teslim, eşleşme) transaction'ı
+ *       içinde oluşturulur; iş işlemi rollback olursa bildirim de oluşmaz, bildirim oluşturma hatası da
+ *       iş işlemini geri alır (güçlü tutarlılık). Harici e-posta/SMS/push entegrasyonu yoktur.</li>
+ *   <li>Aynı olay için aynı alıcıya ikinci bildirim oluşturulmaz
+ *       ({@code recipient + type + referenceType + referenceId} tekrar kontrolü).</li>
+ *   <li>Alıcılar daima sunucu tarafında belirlenir; istemciden alıcı bilgisi kabul edilmez.</li>
+ *   <li>İçerikler yalnızca güvenli, işlemsel bilgiler içerir; e-posta/telefon/kanıt/onay kodu/yönetici notu asla yazılmaz.</li>
+ * </ul>
+ */
+@Service
+public class NotificationService {
+
+    static final String REF_MATCH_SUGGESTION = "MatchSuggestion";
+    static final String REF_OWNERSHIP_CLAIM = "OwnershipClaim";
+    static final int MAX_PAGE_SIZE = 100;
+    static final Set<String> SORTABLE_FIELDS = Set.of("id", "createdAt", "readAt", "type", "isRead");
+
+    // Güvenli, sabit bildirim metinleri (kullanıcıya/kişiye özel hassas veri içermez).
+    static final String MATCH_TITLE = "Yeni eşleşme önerisi";
+    static final String MATCH_CONTENT = "İlanlarınızdan biri için olası bir eşleşme bulundu. "
+            + "Ayrıntılar için eşleşmelerinizi kontrol edin.";
+    static final String CLAIM_CREATED_TITLE = "Yeni sahiplik talebi";
+    static final String CLAIM_CREATED_CONTENT = "Yeni bir sahiplik talebi oluşturuldu. "
+            + "İncelemek için talep yönetimi ekranınızı kullanın.";
+    public static final String CLAIM_APPROVED_TITLE = "Sahiplik talebiniz onaylandı";
+    public static final String CLAIM_APPROVED_CONTENT = "Sahiplik talebiniz onaylandı. Teslim henüz tamamlanmadı; "
+            + "eşyanızı teslim almak için kurum yönetiminin teslim sürecini tamamlaması gerekiyor.";
+    static final String CLAIM_REJECTED_TITLE = "Sahiplik talebiniz reddedildi";
+    static final String CLAIM_REJECTED_CONTENT = "Sahiplik talebiniz reddedildi. "
+            + "İnceleme bilgilerinizi talebiniz üzerinden görüntüleyebilirsiniz.";
+    public static final String CLAIM_AUTO_REJECTED_APPROVAL_CONTENT = "Sahiplik talebiniz reddedildi: Aynı ilan için "
+            + "başka bir sahiplik talebi onaylandı. Detayları talebiniz üzerinden görüntüleyebilirsiniz.";
+    public static final String CLAIM_AUTO_REJECTED_HANDOVER_CONTENT = "Sahiplik talebiniz reddedildi: İlgili eşya başka bir "
+            + "talep sahibine teslim edildi. Detayları talebiniz üzerinden görüntüleyebilirsiniz.";
+    static final String CLAIM_CANCELLED_TITLE = "Sahiplik talebi iptal edildi";
+    static final String CLAIM_CANCELLED_CONTENT = "Bir sahiplik talebi, talep sahibi tarafından iptal edildi.";
+    static final String HANDOVER_TITLE = "Teslim tamamlandı";
+    static final String HANDOVER_CONTENT = "Eşyanızın teslimi tamamlandı ve sahiplik süreciniz kapatıldı.";
+
+    private final NotificationRepository notificationRepository;
+    private final InstitutionMembershipRepository membershipRepository;
+    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
+
+    public NotificationService(NotificationRepository notificationRepository,
+                               InstitutionMembershipRepository membershipRepository,
+                               UserRepository userRepository,
+                               CurrentUserService currentUserService) {
+        this.notificationRepository = notificationRepository;
+        this.membershipRepository = membershipRepository;
+        this.userRepository = userRepository;
+        this.currentUserService = currentUserService;
+    }
+
+    // --- Olay tetikleyicileri (iş transaction'ı içinde çağrılır) ---
+
+    /** Yeni eşleşme önerisi oluştuğunda her iki ilanın sahibine bildirim oluşturur. */
+    @Transactional
+    public void notifyMatchSuggested(MatchSuggestion suggestion) {
+        if (suggestion == null || suggestion.getId() == null) {
+            return;
+        }
+        Map<Long, User> recipients = new LinkedHashMap<>();
+        addRecipient(recipients, suggestion.getLostReport() != null ? suggestion.getLostReport().getReporter() : null);
+        addRecipient(recipients, suggestion.getFoundReport() != null ? suggestion.getFoundReport().getReporter() : null);
+        for (User recipient : recipients.values()) {
+            createIfAbsent(recipient, NotificationType.MATCH_SUGGESTED, MATCH_TITLE, MATCH_CONTENT,
+                    REF_MATCH_SUGGESTION, suggestion.getId());
+        }
+    }
+
+    /** Yeni sahiplik talebi: ilgili kurumun yöneticileri (kurumu boş ilanlarda SUPER_ADMIN'ler) bilgilendirilir. */
+    @Transactional
+    public void notifyClaimCreated(OwnershipClaim claim) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        for (User manager : managersForClaim(claim)) {
+            createIfAbsent(manager, NotificationType.CLAIM_CREATED, CLAIM_CREATED_TITLE, CLAIM_CREATED_CONTENT,
+                    REF_OWNERSHIP_CLAIM, claim.getId());
+        }
+    }
+
+    /** Talep onayı: talep sahibine teslimin henüz tamamlanmadığı açıkça belirtilir. */
+    @Transactional
+    public void notifyClaimApproved(OwnershipClaim claim) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_APPROVED, CLAIM_APPROVED_TITLE,
+                CLAIM_APPROVED_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+    }
+
+    /** Talep reddi: talep sahibine yalnızca güvenli genel açıklama gönderilir. */
+    @Transactional
+    public void notifyClaimRejected(OwnershipClaim claim) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE,
+                CLAIM_REJECTED_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+    }
+
+    /**
+     * Başka bir talebin onaylanması veya teslim tamamlanması nedeniyle otomatik reddedilen talebin
+     * sahibine güvenli, sabit içerikli CLAIM_REJECTED bildirimi oluşturur. Yönetici karar notu,
+     * kanıt bilgisi veya kişisel veri içermez; aynı talep için ikinci bildirim üretilmez.
+     */
+    @Transactional
+    public void notifyClaimAutoRejected(OwnershipClaim claim, boolean dueToHandover) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        String content = dueToHandover ? CLAIM_AUTO_REJECTED_HANDOVER_CONTENT : CLAIM_AUTO_REJECTED_APPROVAL_CONTENT;
+        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE,
+                content, REF_OWNERSHIP_CLAIM, claim.getId());
+    }
+
+    /** Talep iptali: yalnızca ilgili kurum yöneticileri / SUPER_ADMIN bilgilendirilir. */
+    @Transactional
+    public void notifyClaimCancelled(OwnershipClaim claim) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        for (User manager : managersForClaim(claim)) {
+            createIfAbsent(manager, NotificationType.CLAIM_CANCELLED, CLAIM_CANCELLED_TITLE,
+                    CLAIM_CANCELLED_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+        }
+    }
+
+    /**
+     * Teslim tamamlandı: talep sahibine tek bir {@code HANDOVER_COMPLETED} bildirimi oluşturulur.
+     * Aynı olay için ayrıca {@code CLAIM_COMPLETED} üretilmez (duplicate bildirim engeli).
+     */
+    @Transactional
+    public void notifyHandoverCompleted(OwnershipClaim claim) {
+        if (claim == null || claim.getId() == null) {
+            return;
+        }
+        createIfAbsent(claim.getClaimant(), NotificationType.HANDOVER_COMPLETED, HANDOVER_TITLE,
+                HANDOVER_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+    }
+
+    // --- Kullanıcı sorguları ---
+
+    @Transactional(readOnly = true)
+    public Page<NotificationResponse> listMy(Pageable pageable) {
+        User user = currentUserService.requireCurrentUser();
+        // Yalnızca oturum açmış kullanıcının bildirimleri; varsayılan sıralama en yeni önce.
+        return notificationRepository.findByRecipientId(user.getId(), sanitize(pageable))
+                .map(NotificationResponse::of);
+    }
+
+    @Transactional(readOnly = true)
+    public UnreadCountResponse unreadCount() {
+        User user = currentUserService.requireCurrentUser();
+        return new UnreadCountResponse(notificationRepository.countByRecipientIdAndIsReadFalse(user.getId()));
+    }
+
+    @Transactional
+    public NotificationResponse markRead(Long notificationId) {
+        User user = currentUserService.requireCurrentUser();
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> ApiException.notFound("Bildirim bulunamadı."));
+        requireRecipient(notification, user);
+        if (!notification.isRead()) {
+            notification.setRead(true);
+            notification.setReadAt(Instant.now());
+            notificationRepository.saveAndFlush(notification);
+        }
+        return NotificationResponse.of(notification);
+    }
+
+    @Transactional
+    public ReadAllResponse markAllRead() {
+        User user = currentUserService.requireCurrentUser();
+        int updated = notificationRepository.markAllReadForRecipient(user.getId(), Instant.now());
+        return new ReadAllResponse(updated);
+    }
+
+    // --- Yardımcılar ---
+
+    private void createIfAbsent(User recipient, NotificationType type, String title, String content,
+                                String referenceType, Long referenceId) {
+        if (recipient == null || recipient.getId() == null) {
+            return;
+        }
+        try {
+            // DB seviyesinde tekilleştirme: kısmi unique index + ON CONFLICT DO NOTHING.
+            // Eşzamanlı ikinci yazma hata fırlatmadan 0 satır etkiler; ana transaction rollback olmaz.
+            notificationRepository.insertIfAbsent(
+                    recipient.getId(), type.name(), title, content, referenceType, referenceId);
+        } catch (RuntimeException e) {
+            // Beklenmeyen DB hataları (unique dışı) güçlü tutarlılık gereği ana işlemi geri alır.
+            throw new NotificationCreationException(type.name(), referenceType, referenceId, e);
+        }
+    }
+
+    /**
+     * Talep bildirimlerinin alıcıları sunucu tarafında belirlenir:
+     * kurumlu talepte yalnızca o kurumun ACTIVE INSTITUTION_MANAGER'ları (kurum ACTIVE olmalı);
+     * kurumu boş (genel) talepte yalnızca ACTIVE SUPER_ADMIN kullanıcılar. Sorgular tek adımda
+     * filtre uygular (N+1 yok); SUSPENDED kullanıcılar ve STAFF/MEMBER rolleri hedeflenmez.
+     */
+    private List<User> managersForClaim(OwnershipClaim claim) {
+        Map<Long, User> recipients = new LinkedHashMap<>();
+        if (claim.getInstitution() != null) {
+            Long institutionId = claim.getInstitution().getId();
+            for (User manager : membershipRepository.findActiveManagersByInstitutionId(
+                    institutionId, InstitutionRole.INSTITUTION_MANAGER,
+                    InstitutionStatus.ACTIVE, UserStatus.ACTIVE)) {
+                addRecipient(recipients, manager);
+            }
+        } else {
+            for (User superAdmin : userRepository.findByGlobalRoleAndStatus(
+                    User.GlobalRole.SUPER_ADMIN, UserStatus.ACTIVE)) {
+                addRecipient(recipients, superAdmin);
+            }
+        }
+        return List.copyOf(recipients.values());
+    }
+
+    private static void addRecipient(Map<Long, User> recipients, User user) {
+        if (user != null && user.getId() != null) {
+            recipients.putIfAbsent(user.getId(), user);
+        }
+    }
+
+    private static void requireRecipient(Notification notification, User user) {
+        if (notification.getRecipient() == null
+                || !notification.getRecipient().getId().equals(user.getId())) {
+            throw ApiException.forbidden("Bu bildirime erişim yetkiniz yok.");
+        }
+    }
+
+    private static Pageable sanitize(Pageable pageable) {
+        int page = Math.max(pageable.getPageNumber(), 0);
+        int size = pageable.getPageSize() <= 0 ? 20 : Math.min(pageable.getPageSize(), MAX_PAGE_SIZE);
+        Sort sort = Sort.unsorted();
+        for (Sort.Order order : pageable.getSort()) {
+            if (!SORTABLE_FIELDS.contains(order.getProperty())) {
+                throw ApiException.badRequest("Geçersiz sıralama alanı: " + order.getProperty());
+            }
+            sort = sort.and(Sort.by(order.getDirection(), order.getProperty()));
+        }
+        if (sort.isUnsorted()) {
+            sort = Sort.by(Sort.Direction.DESC, "createdAt");
+        }
+        return PageRequest.of(page, size, sort);
+    }
+}

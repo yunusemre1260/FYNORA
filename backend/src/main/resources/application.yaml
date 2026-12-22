@@ -1,17 +1,63 @@
+server:
+  # Railway gibi bulut platformlari dinleme portunu PORT ortam degiskeniyle bildirir.
+  # Yerel gelistirme ortaminda degisken tanimli degilse 8080 kullanilir.
+  port: ${PORT:8080}
+
 spring:
   application:
     name: fynora-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/fynora_db
-    username: postgres
-    password: ${DB_PASSWORD}
+    # Railway PostgreSQL eklentisi JDBC_DATABASE_URL / JDBC_DATABASE_USERNAME / JDBC_DATABASE_PASSWORD
+    # degiskenlerini saglar; yerel gelistirme ortaminda DB_PASSWORD ile localhost'a baglanilir.
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/fynora_db}
+    username: ${JDBC_DATABASE_USERNAME:postgres}
+    password: ${JDBC_DATABASE_PASSWORD:${DB_PASSWORD}}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      # Uretim ortaminda FYNORA_DDL_AUTO ile validate'e cevrilebilir.
+      ddl-auto: ${FYNORA_DDL_AUTO:update}
+    show-sql: ${FYNORA_SHOW_SQL:true}
     properties:
       hibernate:
         format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+fynora:
+  security:
+    jwt:
+      # İmzalama anahtarı kaynak kodda saklanmaz; JWT_SECRET ortam değişkeninden okunur.
+      # HS256 için en az 32 bayt olmalıdır. Tanımlı değilsa uygulama açıklayıcı bir
+      # hata ile başlangıçta durur.
+      secret: ${JWT_SECRET:}
+      # Access token geçerlilik süresi (ör. 30m, 1h, 12h).
+      expiration: 60m
+
+  cors:
+    # Tarayıcıdan izin verilen origin listesi (virgülle ayrılmış). Varsayılan yerel Vite geliştirme adresi.
+    allowed-origins: ${FYNORA_CORS_ORIGINS:http://localhost:5173}
+
+  storage:
+    # Fotoğrafların yerel depolama kökü. Proje klasörü dışında tutulur ve
+    # FYNORA_STORAGE_PATH ortam değişkeniyle değiştirilebilir (ör. /var/fynora/uploads).
+    base-path: ${FYNORA_STORAGE_PATH:${user.home}/fynora/uploads}
+    # Tek bir fotoğrafın en büyük boyutu (Spring multipart sınırıyla uyumlu tutulmalı).
+    max-file-size: 5MB
+    # Bir ilan için izin verilen en fazla fotoğraf sayısı.
+    max-photos-per-report: 5
+
+  matching:
+    # Öneri oluşturmak için gereken en düşük toplam puan (0–100).
+    min-score: 65
+    # Aday seçimi ve tarih puanı için en büyük gün farkı.
+    max-date-window-days: 30
+    # Bir ilan için değerlendirilecek en fazla aday sayısı.
+    candidate-limit: 200
+    # Farklı kurum ilanları arasında eşleşme üretilsin mi?
+    cross-institution-allowed: true

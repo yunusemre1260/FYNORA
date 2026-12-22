@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTree, Plus, Sparkles, XCircle } from 'lucide-react';
+import { categoryApi, claimApi, matchApi, reportApi } from '../services/endpoints';
+import { errorMessage } from '../services/api';
+import type { AdminClaimDetail, AdminMatch, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
+import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, formatDate, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api';
+const photoUrl = (url: string) => `${API_BASE}${url.replace(/^\/api/, '')}`;
+
+export function AdminDashboardPage() {
+  const [pending, setPending] = useState<Page<ReportSummary> | null>(null);
+  const [claims, setClaims] = useState<Page<ClaimSummary> | null>(null);
+  const [matches, setMatches] = useState<Page<AdminMatch> | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    Promise.all([reportApi.adminPending(0, 1), claimApi.adminList({ page: 0, size: 1, status: 'PENDING' }), matchApi.adminList({ page: 0, size: 1, status: 'PENDING' })])
+      .then(([p, c, m]) => { setPending(p); setClaims(c); setMatches(m); }).catch((e) => setError(errorMessage(e)));
+  }, []);
+  const cards = [
+    { to: '/yonetim/ilanlar', label: 'İncelemede bekleyen ilan', value: pending?.totalElements, hint: 'Moderasyon kuyruğu' },
+    { to: '/yonetim/talepler?status=PENDING', label: 'Bekleyen sahiplik talebi', value: claims?.totalElements, hint: 'Talep inceleme' },
+    { to: '/yonetim/eslesmeler?status=PENDING', label: 'Bekleyen eşleşme önerisi', value: matches?.totalElements, hint: 'Eşleşme yönetimi' },
+  ];
+  return (
+    <div className="animate-rise">
+      <PageHeader eyebrow="Yönetim Paneli" title="Kurum yönetimi" description="Yalnızca yönetici yetkisiyle erişilebilen moderasyon, sahiplik ve eşleşme işlemleri." />
+      {error && <ErrorBox message={error} />}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {cards.map((c) => (
+          <Link key={c.to} to={c.to} className="card p-6 hover:border-brand-300">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-400">{c.label}</p>
+            <p className="mt-3 font-display text-4xl font-semibold">{c.value ?? '—'}</p>
+            <p className="mt-1 text-xs text-brand-700">{c.hint}</p>
+          </Link>
+        ))}
+      </div>
+      <div className="card mt-6 p-6 text-sm leading-relaxed text-ink-600">
+        <h2 className="font-display text-xl font-semibold text-ink-900">Kapsam notu</h2>
+        <p className="mt-2">Backend’de kurum listeleme, kullanıcı/rol yönetimi gibi genel yönetim uç noktaları bulunmamaktadır; bu ekranlarda yalnızca gerçek API’lerle desteklenen işlemler gösterilir. Kurum yöneticisi erişimi için backend’de global rol/authority eşlemesi gereklidir.</p>
+      </div>
+    </div>
+  );
+}
+
+export function AdminPendingReportsPage() {
+  const [data, setData] = useState<Page<ReportSummary> | null>(null);
+  const [page, setPage] = useState(0);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    reportApi.adminPending(page).then(setData).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
+  }, [page]);
+  return (
+    <div className="animate-rise">
+      <PageHeader eyebrow="Moderasyon" title="İncelemede bekleyen ilanlar" description="Şüpheli içerik kurallarına takılan ilanları onaylayın, reddedin veya arşivleyin." />
+      {error && <ErrorBox message={error} />}
+      {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Bekleyen ilan yok" /> : (
+        <div className="space-y-3">
+          {data.content.map((r) => (
+            <Link key={r.id} to={`/yonetim/ilanlar/${r.id}`} className="card flex flex-col gap-2 p-5 hover:border-brand-300 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="mb-1 flex gap-2"><span className="badge bg-ink-100 text-ink-600">{reportTypeLabel(r.type)}</span><span className={`badge ${badgeForReportStatus(r.status)}`}>{reportStatusLabel[r.status]}</span></div>
+                <h3 className="font-display text-lg font-semibold">{r.title}</h3>
+                <p className="text-xs text-ink-400">{r.categoryName} · {r.location} · {formatDay(r.incidentAt)}</p>
+              </div>
+              <span className="text-sm font-semibold text-brand-700">İncele <ArrowRight className="inline h-3.5 w-3.5" /></span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />}
+    </div>
+  );
+}
+
+export function AdminReportDetailPage() {
+  const { id } = useParams();
+  const reportId = Number(id);
+  const [detail, setDetail] = useState<MyReportDetail | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { reportApi.adminDetail(reportId).then(setDetail).catch((e) => setError(errorMessage(e))); }, [reportId]);
+  useEffect(() => { load(); }, [load]);
+  const moderate = async (action: 'approve' | 'reject' | 'archive') => {
+    setBusy(true); setError('');
+    try { setDetail(await reportApi.moderate(reportId, action, note.trim() || undefined)); setNote(''); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  if (!detail) return error ? <ErrorBox message={error} /> : <Spinner />;
+  const r = detail.details;
+  return (
+    <div className="animate-rise">
+      <Link to="/yonetim/ilanlar" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />Moderasyon kuyruğu</Link>
+      <PageHeader eyebrow={`İlan #${r.id}`} title={r.title} />
+      {error && <ErrorBox message={error} />}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="card space-y-4 p-6 lg:col-span-2">
+          <div className="flex flex-wrap gap-2"><span className="badge bg-ink-100 text-ink-600">{reportTypeLabel(r.type)}</span><span className={`badge ${badgeForReportStatus(r.status)}`}>{reportStatusLabel[r.status]}</span>{r.institutionName && <span className="badge bg-brand-100 text-brand-900">{r.institutionName}</span>}</div>
+          <p className="whitespace-pre-line leading-relaxed text-ink-600">{r.description}</p>
+          <dl className="grid gap-3 rounded-2xl bg-sand-50 p-4 sm:grid-cols-2">{[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik', r.distinguishingFeatures ?? '—'], ['İnceleme notu', detail.moderationNote ?? '—']].map(([k, v]) => <div key={k}><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>)}</dl>
+          {detail.privateDetails && <div className="rounded-xl border border-ink-100 p-4 text-sm"><b>Gizli detay:</b> {detail.privateDetails.secretDetails ?? '—'}<br /><b>Doğrulama ipucu:</b> {detail.privateDetails.verificationHint ?? '—'}</div>}
+          {r.photos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">{r.photos.map((p) => <img key={p.id} src={photoUrl(p.url)} alt={p.caption ?? r.title} className="h-32 w-full rounded-xl object-cover" />)}</div>}
+        </div>
+        <div className="card h-fit space-y-4 p-6">
+          <h2 className="font-display text-lg font-semibold">Moderasyon kararı</h2>
+          <Field label="İnceleme notu (isteğe bağlı)"><textarea className="input min-h-24" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" disabled={busy || r.status !== 'PENDING_REVIEW'} onClick={() => moderate('approve')}><Check className="h-4 w-4" />Onayla</button>
+            <button className="btn-danger" disabled={busy || r.status !== 'PENDING_REVIEW'} onClick={() => moderate('reject')}><XCircle className="h-4 w-4" />Reddet</button>
+            <button className="btn-outline" disabled={busy || r.status === 'ARCHIVED'} onClick={() => moderate('archive')}>Arşivle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AdminClaimsPage() {
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<Page<ClaimSummary & { claimantFullName: string }> | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    claimApi.adminList({ status, page, size: 10, sort: 'createdAt,DESC' }).then(setData).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
+  }, [status, page]);
+  return (
+    <div className="animate-rise">
+      <PageHeader eyebrow="Sahiplik Yönetimi" title="Sahiplik talepleri" description="Talepleri inceleyin, onaylayın/reddedin ve onaylanan teslimleri tamamlayın." />
+      <div className="card mb-4 p-4"><select className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Bekliyor</option><option value="APPROVED">Onaylandı</option><option value="COMPLETED">Tamamlandı</option><option value="REJECTED">Reddedildi</option><option value="CANCELLED">İptal edildi</option></select></div>
+      {error && <ErrorBox message={error} />}
+      {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Talep bulunamadı" /> : (
+        <div className="space-y-3">
+          {data.content.map((c) => (
+            <Link key={c.id} to={`/yonetim/talepler/${c.id}`} className="card flex flex-col gap-2 p-5 hover:border-brand-300 sm:flex-row sm:items-center sm:justify-between">
+              <div><h3 className="font-display text-lg font-semibold">{c.reportTitle}</h3><p className="text-xs text-ink-400">{c.claimantFullName} · {c.institutionName ?? 'Genel'} · {formatDate(c.createdAt)}</p></div>
+              <span className={`badge ${badgeForClaimStatus(c.status)}`}>{claimStatusLabel[c.status]}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />}
+    </div>
+  );
+}
+
+export function AdminClaimDetailPage() {
+  const { id } = useParams();
+  const claimId = Number(id);
+  const [claim, setClaim] = useState<AdminClaimDetail | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { claimApi.adminDetail(claimId).then(setClaim).catch((e) => setError(errorMessage(e))); }, [claimId]);
+  useEffect(() => { load(); }, [load]);
+  const act = async (action: 'approve' | 'reject' | 'handover') => {
+    if (action === 'handover' && !window.confirm('Teslimi tamamlamak istediğinize emin misiniz? Bu işlem ilanı kapatır ve geri alınamaz.')) return;
+    setBusy(true); setError('');
+    try {
+      if (action === 'approve') setClaim(await claimApi.approve(claimId, note.trim() || undefined));
+      else if (action === 'reject') setClaim(await claimApi.reject(claimId, note.trim() || undefined));
+      else setClaim(await claimApi.handover(claimId, note.trim() || undefined));
+      setNote('');
+    } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  if (!claim) return error ? <ErrorBox message={error} /> : <Spinner />;
+  return (
+    <div className="animate-rise">
+      <Link to="/yonetim/talepler" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />Talepler</Link>
+      <PageHeader eyebrow={`Talep #${claim.id}`} title={claim.reportTitle} />
+      {error && <ErrorBox message={error} />}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="card space-y-4 p-6 lg:col-span-2">
+          <span className={`badge ${badgeForClaimStatus(claim.status)}`}>{claimStatusLabel[claim.status]}</span>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Talep sahibi</dt><dd className="text-sm font-medium">{claim.claimantFullName} (#{claim.claimantId})</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">İlan</dt><dd className="text-sm font-medium">{claim.reportTitle} (#{claim.reportId}) · {reportStatusLabel[claim.reportStatus]}</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Kurum</dt><dd className="text-sm font-medium">{claim.institutionName ?? 'Genel'}</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Eşleşme benzerliği</dt><dd className="text-sm font-medium">{claim.matchSimilarityScore != null ? `${Math.round(claim.matchSimilarityScore * 100)}%` : '—'}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Sahiplik açıklaması</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.justification}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Özel doğrulama bilgileri</dt><dd className="mt-1 whitespace-pre-line rounded-xl bg-amber-50 p-3 text-sm">{claim.verificationDetails}</dd></div>
+            {claim.decisionNote && <div className="sm:col-span-2 rounded-xl bg-sand-50 p-3 text-sm"><b>Karar notu:</b> {claim.decisionNote}</div>}
+          </dl>
+          <div>
+            <h2 className="font-display text-xl font-semibold">Kanıtlar</h2>
+            <div className="mt-2 space-y-2">{claim.evidences.length === 0 ? <p className="text-sm text-ink-400">Kanıt yok.</p> : claim.evidences.map((ev) => <div key={ev.id} className="rounded-xl border border-ink-100 p-3 text-sm">{ev.description ?? 'Kanıt'}{ev.file ? ' · Dosya kanıtı' : ' · Metin kanıtı'}</div>)}</div>
+          </div>
+          {claim.handover && (
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+              <b>Teslim:</b> {claim.handover.status} · {formatDate(claim.handover.handedOverAt)}<br />
+              Not: {claim.handover.notes ?? '—'}<br />
+              Onay kodu: <span className="font-mono font-bold">{claim.handover.confirmationCode ?? '—'}</span>
+            </div>
+          )}
+        </div>
+        <div className="card h-fit space-y-4 p-6">
+          <h2 className="font-display text-lg font-semibold">Karar ve teslim</h2>
+          <Field label="Not (isteğe bağlı)"><textarea className="input min-h-24" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          {claim.status === 'PENDING' && (
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-primary" disabled={busy} onClick={() => act('approve')}><CheckCircle2 className="h-4 w-4" />Onayla</button>
+              <button className="btn-danger" disabled={busy} onClick={() => act('reject')}><XCircle className="h-4 w-4" />Reddet</button>
+            </div>
+          )}
+          {claim.status === 'APPROVED' && (
+            <button className="btn-primary w-full" disabled={busy} onClick={() => act('handover')}><CheckCircle2 className="h-4 w-4" />Teslimi Tamamla</button>
+          )}
+          <p className="text-xs leading-relaxed text-ink-400">Teslim tamamlandığında talep COMPLETED, ilgili FOUND ilan CLOSED ve bağlantılı eşleşme ACCEPTED olur. Onay kodu yalnızca yöneticiye gösterilir.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AdminMatchesPage() {
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(0);
+  const [data, setData] = useState<Page<AdminMatch> | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    setLoading(true);
+    matchApi.adminList({ status, page, size: 10, sort: 'createdAt,DESC' }).then(setData).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
+  }, [status, page]);
+  return (
+    <div className="animate-rise">
+      <PageHeader eyebrow="Eşleşme Yönetimi" title="Eşleşme önerileri" description="Önerileri inceleyin ve uygun olmayanları reddedin. Puan sahiplik kanıtı değildir." />
+      <div className="card mb-4 p-4"><select className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Öneri</option><option value="ACCEPTED">Kabul edildi</option><option value="REJECTED">Reddedildi</option><option value="EXPIRED">Süresi doldu</option></select></div>
+      {error && <ErrorBox message={error} />}
+      {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Eşleşme bulunamadı" /> : (
+        <div className="space-y-3">
+          {data.content.map((m) => (
+            <Link key={m.id} to={`/yonetim/eslesmeler/${m.id}`} className="card flex flex-col gap-2 p-5 hover:border-brand-300 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="mb-1 flex flex-wrap items-center gap-2"><span className="badge bg-brand-100 text-brand-900">{m.scorePercent}%</span><span className={`badge ${badgeForMatchStatus(m.status)}`}>{matchStatusLabel[m.status]}</span></div>
+                <h3 className="font-display text-lg font-semibold">{m.lostReport.title} <ArrowLeftRight className="inline h-3.5 w-3.5 text-ink-400" /> {m.foundReport.title}</h3>
+                <p className="text-xs text-ink-400">{formatDate(m.createdAt)} · {m.confidenceLabel}</p>
+              </div>
+              <span className="text-sm font-semibold text-brand-700">İncele <ArrowRight className="inline h-3.5 w-3.5" /></span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {data && <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />}
+    </div>
+  );
+}
+
+export function AdminMatchDetailPage() {
+  const { id } = useParams();
+  const matchId = Number(id);
+  const [match, setMatch] = useState<AdminMatch | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { matchApi.adminDetail(matchId).then(setMatch).catch((e) => setError(errorMessage(e))); }, [matchId]);
+  useEffect(() => { load(); }, [load]);
+  const dismiss = async () => {
+    setBusy(true); setError('');
+    try { setMatch(await matchApi.dismiss(matchId, note.trim() || undefined)); setNote(''); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  if (!match) return error ? <ErrorBox message={error} /> : <Spinner />;
+  return (
+    <div className="animate-rise">
+      <Link to="/yonetim/eslesmeler" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />Eşleşmeler</Link>
+      <PageHeader eyebrow={`Eşleşme #${match.id}`} title={`${match.scorePercent}% benzerlik`} />
+      {error && <ErrorBox message={error} />}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[match.lostReport, match.foundReport].map((r) => (
+              <div key={r.id} className="card p-5">
+                <span className="badge bg-ink-100 text-ink-600">{reportTypeLabel(r.type)}</span>
+                <h3 className="mt-2 font-display text-xl font-semibold">{r.title}</h3>
+                <p className="mt-1 text-xs text-ink-400">{r.categoryName} · {r.location}</p>
+                <p className="text-xs text-ink-400">{formatDay(r.incidentAt)} · {reportStatusLabel[r.status]}</p>
+              </div>
+            ))}
+          </div>
+          <div className="card p-6">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><Sparkles className="h-5 w-5 text-brand-600" />Puan dökümü</h2>
+            <div className="mt-4 space-y-3">
+              {match.breakdown.map((b) => (
+                <div key={b.criterion}>
+                  <div className="flex justify-between text-xs"><span className="font-semibold">{b.criterion}</span><span className="text-ink-400">{b.available ? `${b.score.toFixed(1)} / ${b.weight}` : 'Veri yok'}</span></div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${b.available ? Math.min(100, (b.score / b.weight) * 100) : 0}%` }} /></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="card h-fit space-y-4 p-6">
+          <span className={`badge ${badgeForMatchStatus(match.status)}`}>{matchStatusLabel[match.status]}</span>
+          {match.decidedAt && <p className="text-xs text-ink-400">Karar: {formatDate(match.decidedAt)}{match.decisionNote ? ` · ${match.decisionNote}` : ''}</p>}
+          {match.status === 'PENDING' && (
+            <>
+              <Field label="Ret notu (isteğe bağlı)"><textarea className="input min-h-24" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              <button className="btn-danger w-full" disabled={busy} onClick={dismiss}><XCircle className="h-4 w-4" />Öneriyi Reddet</button>
+            </>
+          )}
+          <p className="text-xs leading-relaxed text-ink-400">Kabul işlemi sahiplik talebi ve teslim süreciyle yönetilir; bu ekrandan doğrudan ACCEPTED yapılmaz.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AdminCategoriesPage() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', description: '', parentId: '' });
+  const load = useCallback(() => { categoryApi.adminList().then(setCategories).catch((e) => setError(errorMessage(e))); }, []);
+  useEffect(() => { load(); }, [load]);
+  const create = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form.name.trim()) { setError('Kategori adı zorunludur.'); return; }
+    setBusy(true); setError('');
+    try { await categoryApi.create({ name: form.name.trim(), description: form.description.trim() || undefined, parentId: form.parentId ? Number(form.parentId) : null }); setForm({ name: '', description: '', parentId: '' }); load(); }
+    catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  const toggle = async (c: Category) => {
+    setBusy(true); setError('');
+    try { await categoryApi.setStatus(c.id, !c.active); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  const flatten = (list: Category[], depth = 0): (Category & { depth: number })[] => list.flatMap((c) => [{ ...c, depth }, ...flatten(c.children, depth + 1)]);
+  return (
+    <div className="animate-rise">
+      <PageHeader eyebrow="Kategori Yönetimi" title="Kategoriler" description="Merkezi kategori ağacını yönetin. Pasif kategoriler yeni ilanlarda kullanılamaz." />
+      {error && <ErrorBox message={error} />}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <form className="card space-y-4 p-6 lg:col-span-1" onSubmit={create}>
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Plus className="h-4 w-4" />Yeni kategori</h2>
+          <Field label="Ad"><input className="input" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+          <Field label="Açıklama"><textarea className="input min-h-20" maxLength={1000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+          <Field label="Üst kategori"><select className="input" value={form.parentId} onChange={(e) => setForm({ ...form, parentId: e.target.value })}><option value="">Kök kategori</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <button className="btn-primary w-full" disabled={busy}>Kategori Oluştur</button>
+        </form>
+        <div className="card p-6 lg:col-span-2">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><FolderTree className="h-4 w-4" />Kategori ağacı</h2>
+          <div className="mt-4 space-y-2">
+            {flatten(categories).map((c) => (
+              <div key={c.id} style={{ marginLeft: `${c.depth * 20}px` }} className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2">
+                <div><span className="text-sm font-semibold">{c.name}</span>{c.description && <span className="ml-2 text-xs text-ink-400">{c.description}</span>}</div>
+                <button className={`badge ${c.active ? 'bg-brand-100 text-brand-900' : 'bg-ink-100 text-ink-600'}`} disabled={busy} onClick={() => toggle(c)}>{c.active ? 'Aktif' : 'Pasif'}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

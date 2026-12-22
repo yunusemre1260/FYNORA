@@ -1,0 +1,30 @@
+export type Role = 'USER' | 'SUPER_ADMIN';
+export type ReportType = 'LOST' | 'FOUND';
+export type ReportStatus = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'CLOSED' | 'ARCHIVED';
+export type MatchStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
+export type ClaimStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'COMPLETED';
+export type NotificationType = 'MATCH_SUGGESTED' | 'CLAIM_CREATED' | 'CLAIM_APPROVED' | 'CLAIM_REJECTED' | 'CLAIM_CANCELLED' | 'HANDOVER_COMPLETED' | 'CLAIM_COMPLETED' | 'SYSTEM' | 'CLAIM_SUBMITTED';
+
+export interface ApiResponse<T> { success: boolean; message?: string; data: T; timestamp?: string; }
+export interface ErrorResponse { success: false; code: string; message: string; fieldErrors?: Record<string, string>; path?: string; timestamp?: string; }
+export interface Page<T> { content: T[]; totalElements: number; totalPages: number; number: number; size: number; first: boolean; last: boolean; }
+
+export interface AuthResponse { id: number; fullName: string; email: string; role: Role; accessToken: string; tokenType: string; expiresInSeconds: number; }
+export interface Category { id: number; name: string; description?: string | null; parentId?: number | null; active: boolean; children: Category[]; }
+export interface ReportSummary { id: number; type: ReportType; title: string; categoryId: number; categoryName: string; subCategoryId?: number | null; subCategoryName?: string | null; institutionId?: number | null; institutionName?: string | null; brand?: string | null; color?: string | null; location: string; incidentAt: string; status: ReportStatus; createdAt: string; publishedAt?: string | null; }
+export interface Photo { id: number; contentType: string; caption?: string | null; displayOrder?: number | null; url: string; }
+export interface ReportDetail { id: number; type: ReportType; title: string; description: string; categoryId: number; categoryName: string; subCategoryId?: number | null; subCategoryName?: string | null; institutionId?: number | null; institutionName?: string | null; brand?: string | null; color?: string | null; model?: string | null; distinguishingFeatures?: string | null; location: string; incidentAt: string; status: ReportStatus; createdAt: string; updatedAt?: string; publishedAt?: string | null; photos: Photo[]; }
+export interface MyReportDetail { details: ReportDetail; privateDetails?: { secretDetails?: string | null; verificationHint?: string | null } | null; moderationNote?: string | null; }
+export interface ReportPayload { title: string; description: string; categoryId: number; subCategoryId?: number | null; type: ReportType; incidentAt: string; location: string; brand?: string | null; color?: string | null; model?: string | null; distinguishingFeatures?: string | null; institutionId?: number | null; }
+
+export interface MatchSummary { id: number; reportId: number; reportTitle: string; reportType: ReportType; counterReportId: number; counterReportTitle: string; counterReportType: ReportType; similarityScore: number; scorePercent: number; confidenceLabel: string; status: MatchStatus; createdAt: string; }
+export interface ScoreBreakdownItem { criterion: string; weight: number; score: number; available: boolean; }
+export interface MatchDetail { match: MatchSummary; counterReport: ReportDetail; breakdown: ScoreBreakdownItem[]; }
+export interface AdminMatch extends Omit<MatchSummary, 'reportId' | 'reportTitle' | 'reportType' | 'counterReportId' | 'counterReportTitle' | 'counterReportType'> { scoreBreakdown?: string; breakdown: ScoreBreakdownItem[]; lostReport: { id: number; title: string; type: ReportType; status: ReportStatus; categoryName?: string; institutionName?: string; location?: string; incidentAt?: string }; foundReport: { id: number; title: string; type: ReportType; status: ReportStatus; categoryName?: string; institutionName?: string; location?: string; incidentAt?: string }; decidedBy?: number | null; decidedAt?: string | null; decisionNote?: string | null; updatedAt: string; }
+
+export interface ClaimEvidence { id: number; description?: string | null; contentType?: string | null; file: boolean; downloadUrl?: string | null; }
+export interface ClaimSummary { id: number; status: ClaimStatus; reportId: number; reportTitle: string; reportStatus: ReportStatus; institutionId?: number | null; institutionName?: string | null; createdAt: string; updatedAt: string; decidedAt?: string | null; }
+export interface OwnerHandover { id: number; status: string; handedOverAt?: string | null; }
+export interface MyClaimDetail { id: number; status: ClaimStatus; reportId: number; reportTitle: string; reportType: ReportType; reportStatus: ReportStatus; institutionId?: number | null; institutionName?: string | null; matchSuggestionId?: number | null; justification: string; verificationDetails: string; evidences: ClaimEvidence[]; decidedAt?: string | null; decisionNote?: string | null; handover?: OwnerHandover | null; createdAt: string; updatedAt: string; }
+export interface AdminClaimDetail extends Omit<MyClaimDetail, 'handover'> { claimantId: number; claimantFullName: string; reportReporterId?: number | null; matchSimilarityScore?: number | null; decidedBy?: number | null; handover?: { id: number; status: string; handedOverAt?: string | null; notes?: string | null; performedBy?: number | null; receivedBy?: number | null; confirmationCode?: string | null } | null; }
+export interface Notification { id: number; type: NotificationType; title: string; content: string; read: boolean; readAt?: string | null; referenceType?: string | null; referenceId?: number | null; createdAt: string; }

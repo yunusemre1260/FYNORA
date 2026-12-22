@@ -20,6 +20,11 @@ Thumbs.db
 
 # Logs
 *.log
+logs/
+
+# Local launcher artifacts and user uploads
+*.pid
+uploads/
 
 # Node.js
 node_modules/

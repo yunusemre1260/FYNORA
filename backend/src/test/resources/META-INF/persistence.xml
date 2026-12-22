@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence
+                                 https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <!--
+      Yalnızca test amaçlı: entity eşlemelerinin geçerliliğini gerçek veritabanı
+      bağlantısı olmadan doğrulamak için kullanılır (EntityMappingTest).
+      Ana uygulama Spring Boot tarafından yönetilir; bu dosyayı kullanmaz.
+    -->
+    <persistence-unit name="fynora-mapping-test">
+        <class>com.fynora.user.entity.User</class>
+        <class>com.fynora.institution.entity.Institution</class>
+        <class>com.fynora.institution.entity.InstitutionMembership</class>
+        <class>com.fynora.category.entity.Category</class>
+        <class>com.fynora.report.entity.ItemReport</class>
+        <class>com.fynora.report.entity.ReportPhoto</class>
+        <class>com.fynora.report.entity.ItemPrivateDetail</class>
+        <class>com.fynora.matching.entity.MatchSuggestion</class>
+        <class>com.fynora.claim.entity.OwnershipClaim</class>
+        <class>com.fynora.claim.entity.ClaimEvidence</class>
+        <class>com.fynora.handover.entity.Handover</class>
+        <class>com.fynora.notification.entity.Notification</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+            <!-- Spring Boot'un varsayılanı ile aynı isimlendirme stratejisi (camelCase -&gt; snake_case) -->
+            <property name="hibernate.physical_naming_strategy"
+                      value="org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy"/>
+            <!-- Bağlantı olmadan, yalnızca eşlemelerden DDL üret -->
+            <property name="hibernate.temp.use_jdbc_metadata_defaults" value="false"/>
+        </properties>
+    </persistence-unit>
+
+</persistence>
