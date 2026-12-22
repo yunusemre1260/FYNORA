@@ -121,6 +121,9 @@ class MatchModuleIntegrationTest {
         MatchDetailResponse detail = queryService.getMyMatchDetail(lost.getId(), suggestion.getId());
         assertThat(detail.counterReport().id()).isEqualTo(found.getId());
         assertThat(detail.breakdown()).isNotEmpty();
+        // Karşı ilanın ayırt edici özellikleri ne metin ne de puan olarak sızmalı.
+        assertThat(detail.counterReport().distinguishingFeatures()).isNull();
+        assertThat(detail.breakdown()).noneMatch(item -> "DISTINGUISHING_FEATURES".equals(item.criterion()));
 
         authenticate(foundOwner);
         assertThat(queryService.listForMyReport(found.getId())).hasSize(1);

@@ -17,7 +17,7 @@ public record MyReportDetailResponse(
     public static MyReportDetailResponse of(ItemReport report, List<ReportPhoto> photos) {
         List<PhotoResponse> photoResponses = photos.stream().map(PhotoResponse::of).toList();
         return new MyReportDetailResponse(
-                ReportDetailResponse.of(report, photoResponses),
+                ReportDetailResponse.ofPrivileged(report, photoResponses),
                 PrivateDetailResponse.of(report.getPrivateDetail()),
                 report.getModerationNote());
     }

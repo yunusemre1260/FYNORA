@@ -7,6 +7,10 @@ import type { Category, InstitutionOption, ReportPayload } from '../types/api';
 import { fromLocalInput, toLocalInput } from '../utils/format';
 import { ErrorBox, Field, PageHeader, Spinner } from '../components/ui';
 
+/** Backend'deki otomatik ön inceleme kurallarıyla aynı eşikler (ReportModerationService). */
+const MIN_TITLE = 5;
+const MIN_DESCRIPTION = 20;
+
 export default function ReportFormPage() {
   const { id } = useParams();
   const editing = Boolean(id);
@@ -43,6 +47,8 @@ export default function ReportFormPage() {
   }, [id]);
 
   const selectedCategory = categories.find((c) => c.id === Number(form.categoryId));
+  const titleLength = form.title.trim().length;
+  const descriptionLength = form.description.trim().length;
   const update = (patch: Partial<ReportPayload>) => setForm((f) => ({ ...f, ...patch }));
 
   const submit = async (event: React.FormEvent) => {
@@ -103,9 +109,13 @@ export default function ReportFormPage() {
         </div>
         <Field label="Başlık" error={fieldErrors.title}>
           <input className="input" maxLength={200} value={form.title} onChange={(e) => update({ title: e.target.value })} />
+          {titleLength > 0 && titleLength < MIN_TITLE && <span className="mt-1 block text-xs text-amber-700">En az {MIN_TITLE} karakter yazın; daha kısa başlıklar yönetici incelemesine düşer.</span>}
         </Field>
         <Field label="Açıklama" error={fieldErrors.description}>
           <textarea className="input min-h-32" maxLength={5000} value={form.description} onChange={(e) => update({ description: e.target.value })} />
+          {descriptionLength < MIN_DESCRIPTION
+            ? <span className="mt-1 block text-xs text-amber-700">En az {MIN_DESCRIPTION} karakter yazın ({descriptionLength}/{MIN_DESCRIPTION}); daha kısa açıklamalar yönetici incelemesine düşer.</span>
+            : <span className="mt-1 block text-xs text-ink-400">Açıklama herkese görünür. Yalnızca gerçek sahibinin bilebileceği ayrıntıları buraya değil, aşağıdaki gizli alana yazın.</span>}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Kategori" error={fieldErrors.categoryId}>
@@ -137,12 +147,14 @@ export default function ReportFormPage() {
           <Field label="Renk"><input className="input" maxLength={100} value={form.color ?? ''} onChange={(e) => update({ color: e.target.value })} /></Field>
           <Field label="Model"><input className="input" maxLength={100} value={form.model ?? ''} onChange={(e) => update({ model: e.target.value })} /></Field>
         </div>
-        <Field label="Ayırt edici özellikler">
+        <Field label="Ayırt edici özellikler (gizli)">
           <textarea className="input min-h-24" maxLength={2000} value={form.distinguishingFeatures ?? ''} onChange={(e) => update({ distinguishingFeatures: e.target.value })} />
+          <span className="mt-1 block text-xs text-ink-400">Çizik, etiket, içindeki eşya gibi ayrıntılar. Yalnızca siz ve yetkili yönetici görür; eşleştirme ve sahiplik doğrulamasında kullanılır.</span>
         </Field>
         {!editing && (
           <Field label="Fotoğraflar (JPEG/PNG/WEBP, en fazla 5MB)">
             <input className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+            <span className="mt-1 block text-xs text-ink-400">Yayımlanan ilanın fotoğrafları herkese görünür. Gizli tutmak istediğiniz ayrıntıyı veya kişisel bilgileri göstermeyin.</span>
           </Field>
         )}
         <div className="flex flex-wrap gap-3">

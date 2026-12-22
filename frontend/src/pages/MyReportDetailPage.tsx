@@ -68,7 +68,7 @@ export default function MyReportDetailPage() {
             </div>
             <p className="whitespace-pre-line leading-relaxed text-ink-600">{r.description}</p>
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik', r.distinguishingFeatures ?? '—']].map(([k, v]) => (
+              {[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik (gizli)', r.distinguishingFeatures ?? '—']].map(([k, v]) => (
                 <div key={k}><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
               ))}
             </dl>

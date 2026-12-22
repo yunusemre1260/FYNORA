@@ -9,6 +9,10 @@ import java.util.List;
 /**
  * Herkese açık ilan detayı. İlan sahibinin e-postası/telefonu, şifre özeti,
  * gizli doğrulama detayları ve modereasyon notları bu yanıtta kesinlikle yer almaz.
+ *
+ * <p>{@code distinguishingFeatures} sahiplik doğrulamasında kullanıldığı için hassastır: {@link #of} ile
+ * üretilen herkese açık yanıtta daima {@code null}'dır; yalnızca {@link #ofPrivileged} ile (ilan sahibi ve
+ * yetkili yönetici) doldurulur.</p>
  */
 public record ReportDetailResponse(
         Long id,
@@ -33,7 +37,18 @@ public record ReportDetailResponse(
         Instant publishedAt,
         List<PhotoResponse> photos) {
 
+    /** Herkese açık yanıt: ayırt edici özellikleri içermez. */
     public static ReportDetailResponse of(ItemReport report, List<PhotoResponse> photos) {
+        return build(report, photos, null);
+    }
+
+    /** Yalnızca ilan sahibi ve yetkili yönetici için: ayırt edici özellikler dahil. */
+    public static ReportDetailResponse ofPrivileged(ItemReport report, List<PhotoResponse> photos) {
+        return build(report, photos, report.getDistinguishingFeatures());
+    }
+
+    private static ReportDetailResponse build(ItemReport report, List<PhotoResponse> photos,
+                                              String distinguishingFeatures) {
         Category category = report.getCategory();
         Category subCategory = report.getSubCategory();
         Institution institution = report.getInstitution();
@@ -51,7 +66,7 @@ public record ReportDetailResponse(
                 report.getBrand(),
                 report.getColor(),
                 report.getModel(),
-                report.getDistinguishingFeatures(),
+                distinguishingFeatures,
                 report.getLocation(),
                 report.getIncidentAt(),
                 report.getStatus(),

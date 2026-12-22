@@ -96,7 +96,17 @@ public class MatchQueryService {
         return new MatchDetailResponse(
                 toSummary(suggestion, report),
                 ReportDetailResponse.of(counter, photos),
-                ScoreBreakdownItem.parse(suggestion.getScoreBreakdown()));
+                ownerVisibleBreakdown(suggestion));
+    }
+
+    /**
+     * İlan sahibine ayırt edici özellik puanı gösterilmez: kendi ilanını değiştirip puanı izleyerek
+     * karşı ilanın gizli özelliklerini tahmin etmesi engellenir.
+     */
+    private static List<ScoreBreakdownItem> ownerVisibleBreakdown(MatchSuggestion suggestion) {
+        return ScoreBreakdownItem.parse(suggestion.getScoreBreakdown()).stream()
+                .filter(item -> !MatchScoringService.Criterion.DISTINGUISHING_FEATURES.name().equals(item.criterion()))
+                .toList();
     }
 
     // --- Yönetim uçları ---

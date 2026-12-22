@@ -259,10 +259,11 @@ export function ReportDetailPage() {
             <h1 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">{report.title}</h1>
             <p className="mt-4 whitespace-pre-line leading-relaxed text-ink-600">{report.description}</p>
             <dl className="mt-7 grid gap-4 rounded-2xl border border-ink-100 bg-sand-50 p-5 sm:grid-cols-2">
-              {[['Kategori', `${report.categoryName}${report.subCategoryName ? ` / ${report.subCategoryName}` : ''}`], ['Konum', report.location], ['Olay tarihi', formatDay(report.incidentAt)], ['Kurum', report.institutionName ?? 'Genel'], ['Marka', report.brand ?? 'Belirtilmemiş'], ['Renk', report.color ?? 'Belirtilmemiş'], ['Model', report.model ?? 'Belirtilmemiş'], ['Ayırt edici özellik', report.distinguishingFeatures ?? 'Belirtilmemiş']].map(([k, v]) => (
+              {[['Kategori', `${report.categoryName}${report.subCategoryName ? ` / ${report.subCategoryName}` : ''}`], ['Konum', report.location], ['Olay tarihi', formatDay(report.incidentAt)], ['Kurum', report.institutionName ?? 'Genel'], ['Marka', report.brand ?? 'Belirtilmemiş'], ['Renk', report.color ?? 'Belirtilmemiş'], ['Model', report.model ?? 'Belirtilmemiş']].map(([k, v]) => (
                 <div key={k}><dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-400">{k}</dt><dd className="mt-1 text-sm font-semibold text-ink-800">{v}</dd></div>
               ))}
             </dl>
+            <p className="mt-3 text-xs text-ink-400">Ayırt edici özellikler herkese açık gösterilmez; sahiplik doğrulamasında yalnızca yetkili yönetici görür.</p>
           </div>
           <aside className="space-y-4">
             <div className="rounded-2xl border border-brand-100 bg-brand-50/70 p-5">
