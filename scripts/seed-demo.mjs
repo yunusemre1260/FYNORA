@@ -2,6 +2,11 @@
 // Kullanım: node scripts/seed-demo.mjs
 // Not: demo.admin@fynora.local hesabı oluşturulduktan sonra SUPER_ADMIN yapmak için docs/DEMO_GUIDE.md'deki psql komutunu çalıştırın.
 const base = process.env.FYNORA_API_URL || 'http://localhost:8080/api';
+// Guvenlik: demo sifresi herkesce bilinir; bu betik yalnizca yerel bilgisayarda calisir.
+if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname)) {
+  console.error('Demo verileri yalnizca yerel ortama eklenebilir: ' + base);
+  process.exit(1);
+}
 const password = 'Demo1234!';
 
 async function call(method, path, body, token) {

@@ -22,6 +22,11 @@ public record StorageProperties(
         if (basePath == null) {
             throw new IllegalArgumentException("Depolama dizini (fynora.storage.base-path) tanımlı olmalıdır.");
         }
+        if (basePath.toString().contains("${")) {
+            // Çözülmemiş ortam değişkeni: canlıda kalıcı disk bağlanmamış demektir. Geçici diske yazmak yerine dur.
+            throw new IllegalArgumentException("Kalıcı depolama yolu çözülemedi (" + basePath
+                    + "). Railway Volume bağlayın veya FYNORA_STORAGE_PATH tanımlayın.");
+        }
         if (maxFileSize == null || maxFileSize.toBytes() <= 0) {
             throw new IllegalArgumentException("fynora.storage.max-file-size pozitif olmalıdır.");
         }

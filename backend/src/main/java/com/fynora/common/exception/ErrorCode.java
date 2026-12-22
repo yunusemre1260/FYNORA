@@ -31,6 +31,9 @@ public enum ErrorCode {
     /** Yüklenen dosya izin verilen boyutu aşıyor. */
     PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE),
 
+    /** Kısa sürede çok fazla deneme yapıldı. */
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
+
     /** Yakalanmamış, beklenmeyen sunucu hatası. */
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 

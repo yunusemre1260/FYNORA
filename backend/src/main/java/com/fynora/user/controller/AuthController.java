@@ -1,11 +1,14 @@
 package com.fynora.user.controller;
 
 import com.fynora.common.dto.ApiResponse;
+import com.fynora.security.AuthRateLimiter;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
 import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,20 +25,45 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthRateLimiter rateLimiter;
+    private final String clientIpHeader;
 
-    public AuthController(AuthService authService) {
+    /**
+     * @param clientIpHeader güvenilir vekil sunucunun gerçek istemci IP'sini yazdığı başlık. Yalnızca böyle bir
+     *                       sunucunun arkasında tanımlanmalıdır; boşsa bağlantının kendi adresi kullanılır.
+     */
+    public AuthController(AuthService authService, AuthRateLimiter rateLimiter,
+                          @Value("${fynora.security.client-ip-header:}") String clientIpHeader) {
         this.authService = authService;
+        this.rateLimiter = rateLimiter;
+        this.clientIpHeader = clientIpHeader;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request,
+                                                              HttpServletRequest httpRequest) {
+        rateLimiter.checkRegistration(clientIp(httpRequest));
         AuthResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Kayıt başarıyla tamamlandı.", response));
     }
 
     @PostMapping("/login")
-    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ApiResponse.ok("Giriş başarılı.", authService.login(request));
+    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        String ip = clientIp(httpRequest);
+        rateLimiter.checkLogin(request.email(), ip);
+        AuthResponse response = authService.login(request);
+        rateLimiter.loginSucceeded(request.email(), ip);
+        return ApiResponse.ok("Giriş başarılı.", response);
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        if (!clientIpHeader.isBlank()) {
+            String forwarded = request.getHeader(clientIpHeader);
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.trim();
+            }
+        }
+        return request.getRemoteAddr();
     }
 }

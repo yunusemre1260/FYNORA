@@ -1,6 +1,9 @@
 package com.fynora.user.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
+import com.fynora.security.AuthRateLimiter;
 import com.fynora.security.SecurityConfig;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
@@ -37,6 +41,24 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private AuthRateLimiter rateLimiter;
+
+    @Test
+    void login_overLimit_returns429WithoutCheckingPassword() throws Exception {
+        doThrow(new ApiException(ErrorCode.TOO_MANY_REQUESTS, "Çok fazla deneme yapıldı."))
+                .when(rateLimiter).checkLogin(any(), any());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"ali@example.com","password":"Password123"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+        verify(authService, never()).login(any(LoginRequest.class));
+    }
 
     @Test
     void register_validRequest_returns201WithUserAndToken() throws Exception {

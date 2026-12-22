@@ -1,0 +1,28 @@
+# CANLI ortam ayarlari. SPRING_PROFILES_ACTIVE=prod iken application.yaml uzerine uygulanir
+# (backend/Dockerfile bunu otomatik ayarlar). Yerel demo bu dosyayi kullanmaz.
+# Burada gizli deger YOKTUR; hepsi Railway ortam degiskenlerinden okunur.
+spring:
+  datasource:
+    # Railway PostgreSQL servisinin verdigi adlar (PGHOST, PGPORT, ...).
+    url: jdbc:postgresql://${PGHOST}:${PGPORT:5432}/${PGDATABASE}
+    username: ${PGUSER}
+    password: ${PGPASSWORD}
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+fynora:
+  security:
+    # Railway kenar sunucusu bu basligi ziyaretcinin gercek IP adresiyle kendisi yazar.
+    client-ip-header: X-Real-IP
+
+  cors:
+    # Varsayilan yok: canli site adresi acikca verilmelidir (or. https://fynora-ochre.vercel.app).
+    allowed-origins: ${FYNORA_CORS_ORIGINS}
+
+  storage:
+    # Kalici disk (Railway Volume) bagli degilse uygulama baslamaz; fotograflar gecici diske yazilmaz.
+    base-path: ${FYNORA_STORAGE_PATH:${RAILWAY_VOLUME_MOUNT_PATH}/uploads}
