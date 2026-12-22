@@ -14,6 +14,7 @@ import {
   AdminCategoriesPage, AdminClaimDetailPage, AdminClaimsPage, AdminDashboardPage,
   AdminMatchDetailPage, AdminMatchesPage, AdminPendingReportsPage, AdminReportDetailPage,
 } from './pages/AdminPages';
+import AdminInstitutionsPage from './pages/AdminInstitutionsPage';
 
 export default function App() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
               <Route path="yonetim/eslesmeler/:id" element={<AdminMatchDetailPage />} />
             </Route>
             <Route element={<ProtectedRoute superAdmin />}>
+              <Route path="yonetim/kurumlar" element={<AdminInstitutionsPage />} />
               <Route path="yonetim/kategoriler" element={<AdminCategoriesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

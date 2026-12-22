@@ -10,6 +10,9 @@ export interface ErrorResponse { success: false; code: string; message: string; 
 export interface Page<T> { content: T[]; totalElements: number; totalPages: number; number: number; size: number; first: boolean; last: boolean; }
 
 export interface AuthResponse { id: number; fullName: string; email: string; role: Role; institutionManager: boolean; accessToken: string; tokenType: string; expiresInSeconds: number; }
+export interface InstitutionOption { id: number; name: string; }
+export interface InstitutionManager { userId: number; fullName: string; email: string; }
+export interface AdminInstitution { id: number; name: string; code: string; contactEmail?: string | null; active: boolean; managers: InstitutionManager[]; }
 export interface Category { id: number; name: string; description?: string | null; parentId?: number | null; active: boolean; children: Category[]; }
 export interface ReportSummary { id: number; type: ReportType; title: string; categoryId: number; categoryName: string; subCategoryId?: number | null; subCategoryName?: string | null; institutionId?: number | null; institutionName?: string | null; brand?: string | null; color?: string | null; location: string; incidentAt: string; status: ReportStatus; createdAt: string; publishedAt?: string | null; }
 export interface Photo { id: number; contentType: string; caption?: string | null; displayOrder?: number | null; url: string; }

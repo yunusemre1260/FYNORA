@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Upload } from 'lucide-react';
-import { categoryApi, reportApi } from '../services/endpoints';
+import { categoryApi, institutionApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
-import type { Category, ReportPayload } from '../types/api';
+import type { Category, InstitutionOption, ReportPayload } from '../types/api';
 import { fromLocalInput, toLocalInput } from '../utils/format';
 import { ErrorBox, Field, PageHeader, Spinner } from '../components/ui';
 
@@ -13,6 +13,7 @@ export default function ReportFormPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [institutions, setInstitutions] = useState<InstitutionOption[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [form, setForm] = useState<ReportPayload>({
     title: '', description: '', categoryId: 0, subCategoryId: null,
@@ -25,6 +26,7 @@ export default function ReportFormPage() {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  useEffect(() => { if (!editing) institutionApi.list().then(setInstitutions).catch((e) => setError(errorMessage(e))); }, [editing]);
   useEffect(() => { categoryApi.list().then(setCategories).catch((e) => setError(errorMessage(e))); }, []);
   useEffect(() => {
     if (!id) return;
@@ -119,6 +121,14 @@ export default function ReportFormPage() {
             </select>
           </Field>
         </div>
+        {!editing && institutions.length > 0 && (
+          <Field label="Kurum">
+            <select className="input" value={form.institutionId ?? ''} onChange={(e) => update({ institutionId: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">Kurum dışında / listede yok</option>
+              {institutions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="Konum" error={fieldErrors.location}>
           <input className="input" maxLength={255} value={form.location} onChange={(e) => update({ location: e.target.value })} />
         </Field>

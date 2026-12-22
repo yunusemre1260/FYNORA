@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, ClipboardCheck, Compass, FilePlus2, FileSearch, FolderTree, LayoutDashboard,
+  Bell, Building2, ClipboardCheck, Compass, FilePlus2, FileSearch, FolderTree, LayoutDashboard,
   LogOut, Menu, MapPin, Scale, ShieldCheck, Sparkles, UserRound, X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -50,7 +50,7 @@ export default function AppLayout() {
     { to: '/yonetim/ilanlar', label: 'Moderasyon', icon: ClipboardCheck },
     { to: '/yonetim/talepler', label: 'Sahiplik Talepleri', icon: Scale },
     { to: '/yonetim/eslesmeler', label: 'Eşleşmeler', icon: Sparkles },
-    ...(isSuperAdmin ? [{ to: '/yonetim/kategoriler', label: 'Kategoriler', icon: FolderTree }] : []),
+    ...(isSuperAdmin ? [{ to: '/yonetim/kurumlar', label: 'Kurumlar', icon: Building2 }, { to: '/yonetim/kategoriler', label: 'Kategoriler', icon: FolderTree }] : []),
   ];
   const linkClass = ({ isActive }: { isActive: boolean }) => `nav-link ${isActive ? 'nav-link-active' : ''}`;
   const mobileLink = ({ isActive }: { isActive: boolean }) => `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive ? 'bg-white text-ink-900 shadow-sm ring-1 ring-ink-100' : 'text-ink-600 hover:bg-ink-50'}`;

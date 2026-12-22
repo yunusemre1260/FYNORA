@@ -139,3 +139,14 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 > Aynı olay aynı alıcıya `(recipient_id, type, reference_type, reference_id)` kısmi unique index'i ile en fazla
 > bir kez yazılır. Talep onayı/tesliminde otomatik reddedilen diğer taleplerin sahiplerine de güvenli
 > `CLAIM_REJECTED` bildirimi oluşturulur. Bildirimler ilgili iş transaction'ı ile aynı transaction'dadır.
+
+## Kurumlar
+| Method | URL | Yetki | Açıklama |
+|---|---|---|---|
+| GET | `/api/institutions` | Herkese açık | Aktif kurumlar (yalnızca kimlik ve ad) |
+| GET | `/api/admin/institutions` | SUPER_ADMIN | Tüm kurumlar ve yöneticileri |
+| POST | `/api/admin/institutions` | SUPER_ADMIN | Kurum oluşturur → 201 |
+| PUT | `/api/admin/institutions/{id}` | SUPER_ADMIN | Ad, kod ve iletişim e-postasını günceller |
+| PATCH | `/api/admin/institutions/{id}/status` | SUPER_ADMIN | Aktif/pasif yapar (kurum silinmez) |
+| POST | `/api/admin/institutions/{id}/managers` | SUPER_ADMIN | Kayıtlı kullanıcıyı e-postayla yönetici yapar |
+| DELETE | `/api/admin/institutions/{id}/managers/{userId}` | SUPER_ADMIN | Yöneticiliği kaldırır (üyelik `MEMBER` olur) |

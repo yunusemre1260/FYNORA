@@ -67,10 +67,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         // Merkezi kategori yönetimi yalnızca SUPER_ADMIN'e açıktır.
                         .requestMatchers("/api/admin/categories/**").hasRole("SUPER_ADMIN")
+                        // Kurum ve yönetici atama işlemleri yalnızca SUPER_ADMIN'e açıktır.
+                        .requestMatchers("/api/admin/institutions/**").hasRole("SUPER_ADMIN")
                         // İlan moderasyonu: SUPER_ADMIN veya kurum yöneticisi (kurum kapsamı serviste doğrulanır).
                         .requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_MANAGER")
                         // Herkese açık okuma uç noktaları.
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/institutions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reports", "/api/reports/*/photos/*").permitAll()
                         // "my" yolları herkese açık ilan desenine takılmadan önce kimlik doğrulama ister.
                         .requestMatchers(HttpMethod.GET, "/api/reports/my", "/api/reports/my/**").authenticated()

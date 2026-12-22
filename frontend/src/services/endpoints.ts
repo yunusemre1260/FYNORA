@@ -1,5 +1,5 @@
 import { buildParams, del, get, patch, post, put, api } from './api';
-import type { AdminClaimDetail, AdminMatch, AuthResponse, Category, ClaimEvidence, ClaimSummary, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminInstitution, AdminMatch, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
@@ -11,6 +11,15 @@ export const categoryApi = {
   create: (body: { name: string; description?: string; parentId?: number | null }) => post<Category>('/admin/categories', body),
   update: (id: number, body: { name: string; description?: string; parentId?: number | null }) => put<Category>(`/admin/categories/${id}`, body),
   setStatus: (id: number, active: boolean) => patch<Category>(`/admin/categories/${id}/status`, { active }),
+};
+export const institutionApi = {
+  list: () => get<InstitutionOption[]>('/institutions'),
+  adminList: () => get<AdminInstitution[]>('/admin/institutions'),
+  create: (body: { name: string; code: string; contactEmail?: string | null }) => post<AdminInstitution>('/admin/institutions', body),
+  update: (id: number, body: { name: string; code: string; contactEmail?: string | null }) => put<AdminInstitution>(`/admin/institutions/${id}`, body),
+  setStatus: (id: number, active: boolean) => patch<AdminInstitution>(`/admin/institutions/${id}/status`, { active }),
+  assignManager: (id: number, email: string) => post<AdminInstitution>(`/admin/institutions/${id}/managers`, { email }),
+  removeManager: (id: number, userId: number) => del<AdminInstitution>(`/admin/institutions/${id}/managers/${userId}`),
 };
 export const reportApi = {
   search: (filters: Record<string, unknown>) => get<Page<ReportSummary>>('/reports', { params: buildParams(filters) }),
