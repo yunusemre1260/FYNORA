@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "VITE_API_BASE_URL=https://backend-production-eaeb9fd5.up.railway.app/api npm run build",
   "rewrites": [
     {
       "source": "/((?!assets/).*)",

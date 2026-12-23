@@ -146,6 +146,23 @@ class HandoverServiceTest {
     }
 
     @Test
+    void completeHandover_ownClaim_isForbidden() {
+        User manager = sampleUser(9L);
+        OwnershipClaim claim = sampleClaim(50L, manager, sampleReport(10L, ReportStatus.PUBLISHED),
+                ClaimStatus.APPROVED);
+        when(currentUserService.requireCurrentUser()).thenReturn(manager);
+        when(claimRepository.findReportIdForClaim(50L)).thenReturn(Optional.of(10L));
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(claim.getItemReport()));
+        when(claimRepository.findForUpdateById(50L)).thenReturn(Optional.of(claim));
+
+        assertThatThrownBy(() -> handoverService.completeHandover(50L, null))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.FORBIDDEN);
+        verify(handoverRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void completeHandover_whenClaimNotApproved_isRejected() {
         OwnershipClaim claim = sampleClaim(50L, sampleUser(7L), sampleReport(10L, ReportStatus.PUBLISHED),
                 ClaimStatus.PENDING);

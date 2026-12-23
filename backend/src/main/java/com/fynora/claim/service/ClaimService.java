@@ -46,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
  *                    ├──ret (yönetici)──▶ REJECTED
  *                    └──iptal (sahibi)──▶ CANCELLED
  *   APPROVED ──iptal (sahibi)──▶ CANCELLED
+ *   APPROVED ──onayı geri alma (yönetici)──▶ REJECTED
  * </pre>
  * Otomatik eşleşme puanı sahiplik kanıtı değildir; onay ve teslim daima yetkili yönetici tarafından yapılır.
  */
@@ -53,6 +54,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClaimService {
 
     static final int MAX_EVIDENCES = 5;
+    /** Onay sırasında otomatik reddedilen taleplerin notu; onay düşerse bu talepler yeniden incelemeye alınır. */
+    static final String AUTO_REJECT_NOTE = "Başka bir sahiplik talebi onaylandığı için otomatik reddedildi.";
     static final int MAX_DECISION_NOTE_LENGTH = 1000;
     static final int MAX_PAGE_SIZE = 100;
     static final Set<String> SORTABLE_FIELDS =
@@ -161,11 +164,16 @@ public class ClaimService {
     @Transactional
     public MyClaimDetailResponse cancel(Long claimId) {
         User user = currentUserService.requireCurrentUser();
+        // Kilit sırası onay/teslim ile aynıdır: önce ilan, sonra talep.
+        claimRepository.findReportIdForClaim(claimId).ifPresent(reportRepository::findForClaimUpdateById);
         OwnershipClaim claim = claimRepository.findForUpdateById(claimId)
                 .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
         requireClaimant(claim, user);
         if (claim.getStatus() != ClaimStatus.PENDING && claim.getStatus() != ClaimStatus.APPROVED) {
             throw ApiException.conflict("Yalnızca bekleyen veya onaylanmış talepler iptal edilebilir.");
+        }
+        if (claim.getStatus() == ClaimStatus.APPROVED) {
+            reopenAutoRejectedClaims(claim);
         }
         claim.setStatus(ClaimStatus.CANCELLED);
         flushWithConflictHandling();
@@ -233,6 +241,7 @@ public class ClaimService {
         if (claim.getStatus() != ClaimStatus.PENDING) {
             throw ApiException.conflict("Yalnızca bekleyen talepler onaylanabilir.");
         }
+        ClaimAccessService.assertNotOwnClaim(manager, claim);
         String validatedNote = validateNote(note);
         if (report.getStatus() != ReportStatus.PUBLISHED) {
             throw ApiException.conflict("İlan yayında olmadığı için talep onaylanamaz.");
@@ -246,8 +255,7 @@ public class ClaimService {
         claim.setDecidedBy(manager);
         claim.setDecidedAt(now);
         claim.setDecisionNote(validatedNote);
-        rejectOtherActiveClaims(report.getId(), claimId, manager, now,
-                "Başka bir sahiplik talebi onaylandığı için otomatik reddedildi.");
+        rejectOtherActiveClaims(report.getId(), claimId, manager, now, AUTO_REJECT_NOTE);
         flushWithConflictHandling();
         notificationService.notifyClaimApproved(claim);
         return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
@@ -272,7 +280,49 @@ public class ClaimService {
         return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
     }
 
+    /**
+     * Teslim edilmemiş onayı geri alır (ör. sahibi gelmedi veya onay hatalıydı). Talep REJECTED olur;
+     * bu onay yüzünden otomatik reddedilen diğer talepler yeniden incelemeye döner.
+     */
+    @Transactional
+    public AdminClaimDetailResponse revokeApproval(Long claimId, String note) {
+        User manager = currentUserService.requireCurrentUser();
+        Long reportId = claimRepository.findReportIdForClaim(claimId)
+                .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
+        reportRepository.findForClaimUpdateById(reportId)
+                .orElseThrow(() -> ApiException.notFound("İlan bulunamadı."));
+        OwnershipClaim claim = claimRepository.findForUpdateById(claimId)
+                .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
+        accessService.assertCanManageClaim(manager, claim);
+        if (claim.getStatus() != ClaimStatus.APPROVED) {
+            throw ApiException.conflict("Yalnızca onaylanmış ve teslim edilmemiş taleplerin onayı geri alınabilir.");
+        }
+        String validatedNote = validateNote(note);
+        reopenAutoRejectedClaims(claim);
+        claim.setStatus(ClaimStatus.REJECTED);
+        claim.setDecidedBy(manager);
+        claim.setDecidedAt(Instant.now());
+        claim.setDecisionNote(validatedNote);
+        flushWithConflictHandling();
+        notificationService.notifyClaimRejected(claim);
+        return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
+    }
+
     // --- Yardımcılar ---
+
+    /** Onayı düşen talep nedeniyle otomatik reddedilmiş talepleri yeniden PENDING yapar. */
+    private void reopenAutoRejectedClaims(OwnershipClaim approvedClaim) {
+        for (OwnershipClaim other : claimRepository.findByItemReportId(approvedClaim.getItemReport().getId())) {
+            if (!other.getId().equals(approvedClaim.getId())
+                    && other.getStatus() == ClaimStatus.REJECTED
+                    && AUTO_REJECT_NOTE.equals(other.getDecisionNote())) {
+                other.setStatus(ClaimStatus.PENDING);
+                other.setDecidedBy(null);
+                other.setDecidedAt(null);
+                other.setDecisionNote(null);
+            }
+        }
+    }
 
     /** Teslim servisi ile paylaşılan: ilandaki diğer PENDING/APPROVED talepleri REJECTED yapar. */
     void rejectOtherActiveClaims(Long reportId, Long keepClaimId, User manager, Instant decidedAt, String note) {

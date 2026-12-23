@@ -98,6 +98,7 @@ public class HandoverService {
             throw ApiException.conflict("Sahiplik doğrulaması tamamlanmadan teslim yapılamaz; "
                     + "yalnızca onaylanmış talepler teslim edilebilir.");
         }
+        ClaimAccessService.assertNotOwnClaim(manager, claim);
         if (handoverRepository.existsByClaimId(claimId)) {
             throw ApiException.conflict("Bu talep için teslim zaten tamamlanmış.");
         }

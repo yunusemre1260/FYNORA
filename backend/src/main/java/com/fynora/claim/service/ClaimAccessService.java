@@ -44,6 +44,14 @@ public class ClaimAccessService {
         }
     }
 
+    /** Çıkar çatışması kuralı: yönetici kendi sahiplik talebini onaylayamaz veya teslim edemez. */
+    public static void assertNotOwnClaim(User user, OwnershipClaim claim) {
+        if (claim.getClaimant() != null && claim.getClaimant().getId().equals(user.getId())) {
+            throw ApiException.forbidden("Kendi talebiniz için karar veremezsiniz; "
+                    + "işlemi başka bir yetkili yapmalıdır.");
+        }
+    }
+
     /**
      * Yönetim listesi kapsamı: SUPER_ADMIN için isteğe bağlı kurum filtresi (null = tümü),
      * INSTITUTION_MANAGER için daima yönettiği kurumlar; kapsam dışı kurum parametresi 403.

@@ -17,3 +17,9 @@ export const claimStatusLabel: Record<ClaimStatus, string> = { PENDING: 'Bekliyo
 export const badgeForReportStatus = (status: ReportStatus) => ({ PENDING_REVIEW: 'bg-amber-100 text-amber-800', PUBLISHED: 'bg-brand-100 text-brand-900', REJECTED: 'bg-red-100 text-red-700', CLOSED: 'bg-ink-100 text-ink-600', ARCHIVED: 'bg-sand-200 text-sand-600' }[status]);
 export const badgeForClaimStatus = (status: ClaimStatus) => ({ PENDING: 'bg-amber-100 text-amber-800', APPROVED: 'bg-brand-100 text-brand-900', REJECTED: 'bg-red-100 text-red-700', CANCELLED: 'bg-ink-100 text-ink-600', COMPLETED: 'bg-emerald-100 text-emerald-800' }[status]);
 export const badgeForMatchStatus = (status: MatchStatus) => ({ PENDING: 'bg-brand-100 text-brand-900', ACCEPTED: 'bg-emerald-100 text-emerald-800', REJECTED: 'bg-red-100 text-red-700', EXPIRED: 'bg-ink-100 text-ink-600' }[status]);
+
+const confidenceLabels: Record<string, string> = { HIGH: 'Yüksek benzerlik', MEDIUM: 'Orta benzerlik', LOW: 'Düşük benzerlik' };
+/** Backend'deki eşiklerle aynı (MatchQueryService.confidenceLabel). */
+export function confidenceText(scorePercent: number): string {
+  return confidenceLabels[scorePercent >= 80 ? 'HIGH' : scorePercent >= 65 ? 'MEDIUM' : 'LOW'];
+}

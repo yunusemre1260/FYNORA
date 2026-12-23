@@ -2,6 +2,8 @@ package com.fynora.report.service;
 
 import com.fynora.category.entity.Category;
 import com.fynora.category.service.CategoryService;
+import com.fynora.claim.entity.OwnershipClaim.ClaimStatus;
+import com.fynora.claim.repository.OwnershipClaimRepository;
 import com.fynora.common.exception.ApiException;
 import com.fynora.institution.entity.Institution;
 import com.fynora.institution.repository.InstitutionRepository;
@@ -69,6 +71,7 @@ public class ReportService {
     private final ReportModerationService moderationService;
     private final CurrentUserService currentUserService;
     private final MatchDispatcher matchDispatcher;
+    private final OwnershipClaimRepository claimRepository;
 
     public ReportService(ItemReportRepository reportRepository,
                          ReportPhotoRepository photoRepository,
@@ -77,7 +80,8 @@ public class ReportService {
                          InstitutionAccessService accessService,
                          ReportModerationService moderationService,
                          CurrentUserService currentUserService,
-                         MatchDispatcher matchDispatcher) {
+                         MatchDispatcher matchDispatcher,
+                         OwnershipClaimRepository claimRepository) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.categoryService = categoryService;
@@ -86,6 +90,7 @@ public class ReportService {
         this.moderationService = moderationService;
         this.currentUserService = currentUserService;
         this.matchDispatcher = matchDispatcher;
+        this.claimRepository = claimRepository;
     }
 
     // --- Oluşturma ---
@@ -128,7 +133,7 @@ public class ReportService {
     @Transactional
     public ReportDetailResponse update(Long id, ReportUpdateRequest request) {
         User user = currentUserService.requireCurrentUser();
-        ItemReport report = findReport(id);
+        ItemReport report = lockReport(id);
         boolean owner = isOwner(report, user);
         boolean manager = accessService.canManageReport(user, report);
         if (!owner && !manager) {
@@ -137,6 +142,7 @@ public class ReportService {
         if (isReadOnly(report.getStatus())) {
             throw ApiException.conflict("Bu durumdaki ilan düzenlenemez.");
         }
+        assertNoApprovedClaim(report);
 
         Instant incidentAt = validateIncidentAt(request.incidentAt());
         Category category = categoryService.requireUsableCategory(request.categoryId());
@@ -172,13 +178,14 @@ public class ReportService {
     @Transactional
     public ReportDetailResponse close(Long id) {
         User user = currentUserService.requireCurrentUser();
-        ItemReport report = findReport(id);
+        ItemReport report = lockReport(id);
         if (!isOwner(report, user) && !accessService.canManageReport(user, report)) {
             throw ApiException.forbidden("Bu ilanı kapatma yetkiniz yok.");
         }
         if (report.getStatus() != ReportStatus.PUBLISHED && report.getStatus() != ReportStatus.PENDING_REVIEW) {
             throw ApiException.conflict("Yalnızca yayındaki veya incelemedeki ilanlar kapatılabilir.");
         }
+        assertNoApprovedClaim(report);
         report.setStatus(ReportStatus.CLOSED);
         matchDispatcher.reportWithdrawn(report.getId());
         return detailOf(report);
@@ -187,12 +194,13 @@ public class ReportService {
     @Transactional
     public MyReportDetailResponse archive(Long id) {
         User user = currentUserService.requireCurrentUser();
-        ItemReport report = findReport(id);
+        ItemReport report = lockReport(id);
         accessService.assertCanManageReport(user, report);
         ReportStatus status = report.getStatus();
         if (status != ReportStatus.PUBLISHED && status != ReportStatus.CLOSED && status != ReportStatus.REJECTED) {
             throw ApiException.conflict("Bu durumdaki ilan arşivlenemez.");
         }
+        assertNoApprovedClaim(report);
         report.setStatus(ReportStatus.ARCHIVED);
         matchDispatcher.reportWithdrawn(report.getId());
         return privateDetailOf(report);
@@ -316,6 +324,20 @@ public class ReportService {
 
     private ItemReport findReport(Long id) {
         return reportRepository.findById(id).orElseThrow(() -> ApiException.notFound("İlan bulunamadı."));
+    }
+
+    /** İlan satırını kilitleyip yükler; talep onayı ve teslim aynı satırı kilitlediği için serileşir. */
+    private ItemReport lockReport(Long id) {
+        reportRepository.findForClaimUpdateById(id);
+        return findReport(id);
+    }
+
+    /** Onaylı talebi olan ilan değişirse teslim tamamlanamaz; önce teslim yapılmalı veya onay geri alınmalıdır. */
+    private void assertNoApprovedClaim(ItemReport report) {
+        if (claimRepository.existsByItemReportIdAndStatus(report.getId(), ClaimStatus.APPROVED)) {
+            throw ApiException.conflict("Bu ilan için onaylanmış bir sahiplik talebi var. "
+                    + "Önce teslim tamamlanmalı veya onay geri alınmalıdır.");
+        }
     }
 
     private ReportDetailResponse detailOf(ItemReport report) {

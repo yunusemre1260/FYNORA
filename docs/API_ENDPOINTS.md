@@ -111,6 +111,7 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | GET | `/api/admin/claims/{id}` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Talep detayı (kanıtlar, karar, teslim ve onay kodu) |
 | PATCH | `/api/admin/claims/{id}/approve` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Talebi onaylar (`PENDING → APPROVED`, opsiyonel `{note}`) |
 | PATCH | `/api/admin/claims/{id}/reject` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Talebi reddeder (`PENDING → REJECTED`, opsiyonel `{note}`) |
+| PATCH | `/api/admin/claims/{id}/revoke` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Teslim edilmemiş onayı geri alır (`APPROVED → REJECTED`); otomatik reddedilen diğer talepler `PENDING` olur |
 | POST | `/api/admin/claims/{id}/handover` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Onaylı talebin teslimini tamamlar (`APPROVED → COMPLETED`, opsiyonel `{notes}`) |
 
 ## Eşleşmeler

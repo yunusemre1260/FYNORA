@@ -4,11 +4,10 @@ import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTre
 import { categoryApi, claimApi, matchApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { AdminClaimDetail, AdminMatch, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
-import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, formatDate, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, formatDate, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api';
-const photoUrl = (url: string) => `${API_BASE}${url.replace(/^\/api/, '')}`;
+import ScoreBreakdown from '../components/ScoreBreakdown';
+import SecureImage from '../components/SecureImage';
 
 export function AdminDashboardPage() {
   const [pending, setPending] = useState<Page<ReportSummary> | null>(null);
@@ -103,7 +102,7 @@ export function AdminReportDetailPage() {
           <p className="whitespace-pre-line leading-relaxed text-ink-600">{r.description}</p>
           <dl className="grid gap-3 rounded-2xl bg-sand-50 p-4 sm:grid-cols-2">{[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik (gizli)', r.distinguishingFeatures ?? '—'], ['İnceleme notu', detail.moderationNote ?? '—']].map(([k, v]) => <div key={k}><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>)}</dl>
           {detail.privateDetails && <div className="rounded-xl border border-ink-100 p-4 text-sm"><b>Gizli detay:</b> {detail.privateDetails.secretDetails ?? '—'}<br /><b>Doğrulama ipucu:</b> {detail.privateDetails.verificationHint ?? '—'}</div>}
-          {r.photos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">{r.photos.map((p) => <img key={p.id} src={photoUrl(p.url)} alt={p.caption ?? r.title} className="h-32 w-full rounded-xl object-cover" />)}</div>}
+          {r.photos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">{r.photos.map((p) => <SecureImage key={p.id} url={p.url} alt={p.caption ?? r.title} className="h-32 w-full rounded-xl object-cover" linkToFull />)}</div>}
         </div>
         <div className="card h-fit space-y-4 p-6">
           <h2 className="font-display text-lg font-semibold">Moderasyon kararı</h2>
@@ -158,12 +157,14 @@ export function AdminClaimDetailPage() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => { claimApi.adminDetail(claimId).then(setClaim).catch((e) => setError(errorMessage(e))); }, [claimId]);
   useEffect(() => { load(); }, [load]);
-  const act = async (action: 'approve' | 'reject' | 'handover') => {
+  const act = async (action: 'approve' | 'reject' | 'handover' | 'revoke') => {
+    if (action === 'revoke' && !window.confirm('Onay geri alınsın mı? Bu talep reddedilir; bu onay yüzünden otomatik reddedilen diğer talepler yeniden incelemeye döner.')) return;
     if (action === 'handover' && !window.confirm('Teslimi tamamlamak istediğinize emin misiniz? Bu işlem ilanı kapatır ve geri alınamaz.')) return;
     setBusy(true); setError('');
     try {
       if (action === 'approve') setClaim(await claimApi.approve(claimId, note.trim() || undefined));
       else if (action === 'reject') setClaim(await claimApi.reject(claimId, note.trim() || undefined));
+      else if (action === 'revoke') setClaim(await claimApi.revoke(claimId, note.trim() || undefined));
       else setClaim(await claimApi.handover(claimId, note.trim() || undefined));
       setNote('');
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
@@ -188,7 +189,7 @@ export function AdminClaimDetailPage() {
           </dl>
           <div>
             <h2 className="font-display text-xl font-semibold">Kanıtlar</h2>
-            <div className="mt-2 space-y-2">{claim.evidences.length === 0 ? <p className="text-sm text-ink-400">Kanıt yok.</p> : claim.evidences.map((ev) => <div key={ev.id} className="rounded-xl border border-ink-100 p-3 text-sm">{ev.description ?? 'Kanıt'}{ev.file ? ' · Dosya kanıtı' : ' · Metin kanıtı'}</div>)}</div>
+            <div className="mt-2 space-y-2">{claim.evidences.length === 0 ? <p className="text-sm text-ink-400">Kanıt yok.</p> : claim.evidences.map((ev) => <div key={ev.id} className="rounded-xl border border-ink-100 p-3 text-sm">{ev.description ?? 'Kanıt'}{ev.file ? ' · Dosya kanıtı' : ' · Metin kanıtı'}{ev.file && ev.downloadUrl && <div className="mt-2"><SecureImage url={ev.downloadUrl} alt={ev.description ?? 'Kanıt'} className="h-48 w-full rounded-lg object-contain" linkToFull /></div>}</div>)}</div>
           </div>
           {claim.handover && (
             <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
@@ -208,9 +209,12 @@ export function AdminClaimDetailPage() {
             </div>
           )}
           {claim.status === 'APPROVED' && (
-            <button className="btn-primary w-full" disabled={busy} onClick={() => act('handover')}><CheckCircle2 className="h-4 w-4" />Teslimi Tamamla</button>
+            <div className="space-y-2">
+              <button className="btn-primary w-full" disabled={busy} onClick={() => act('handover')}><CheckCircle2 className="h-4 w-4" />Teslimi Tamamla</button>
+              <button className="btn-danger w-full" disabled={busy} onClick={() => act('revoke')}><XCircle className="h-4 w-4" />Onayı Geri Al</button>
+            </div>
           )}
-          <p className="text-xs leading-relaxed text-ink-400">Teslim tamamlandığında talep COMPLETED, ilgili FOUND ilan CLOSED ve bağlantılı eşleşme ACCEPTED olur. Onay kodu yalnızca yöneticiye gösterilir.</p>
+          <p className="text-xs leading-relaxed text-ink-400">Teslim tamamlandığında talep tamamlanır, buluntu ilanı kapanır ve bağlantılı eşleşme kabul edilir. Onay kodu yalnızca yöneticiye gösterilir.</p>
         </div>
       </div>
     </div>
@@ -239,7 +243,7 @@ export function AdminMatchesPage() {
               <div>
                 <div className="mb-1 flex flex-wrap items-center gap-2"><span className="badge bg-brand-100 text-brand-900">{m.scorePercent}%</span><span className={`badge ${badgeForMatchStatus(m.status)}`}>{matchStatusLabel[m.status]}</span></div>
                 <h3 className="font-display text-lg font-semibold">{m.lostReport.title} <ArrowLeftRight className="inline h-3.5 w-3.5 text-ink-400" /> {m.foundReport.title}</h3>
-                <p className="text-xs text-ink-400">{formatDate(m.createdAt)} · {m.confidenceLabel}</p>
+                <p className="text-xs text-ink-400">{formatDate(m.createdAt)} · {confidenceText(m.scorePercent)}</p>
               </div>
               <span className="text-sm font-semibold text-brand-700">İncele <ArrowRight className="inline h-3.5 w-3.5" /></span>
             </Link>
@@ -284,14 +288,7 @@ export function AdminMatchDetailPage() {
           </div>
           <div className="card p-6">
             <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><Sparkles className="h-5 w-5 text-brand-600" />Puan dökümü</h2>
-            <div className="mt-4 space-y-3">
-              {match.breakdown.map((b) => (
-                <div key={b.criterion}>
-                  <div className="flex justify-between text-xs"><span className="font-semibold">{b.criterion}</span><span className="text-ink-400">{b.available ? `${b.score.toFixed(1)} / ${b.weight}` : 'Veri yok'}</span></div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${b.available ? Math.min(100, (b.score / b.weight) * 100) : 0}%` }} /></div>
-                </div>
-              ))}
-            </div>
+            <ScoreBreakdown items={match.breakdown} />
           </div>
         </div>
         <div className="card h-fit space-y-4 p-6">
@@ -303,7 +300,7 @@ export function AdminMatchDetailPage() {
               <button className="btn-danger w-full" disabled={busy} onClick={dismiss}><XCircle className="h-4 w-4" />Öneriyi Reddet</button>
             </>
           )}
-          <p className="text-xs leading-relaxed text-ink-400">Kabul işlemi sahiplik talebi ve teslim süreciyle yönetilir; bu ekrandan doğrudan ACCEPTED yapılmaz.</p>
+          <p className="text-xs leading-relaxed text-ink-400">Kabul işlemi sahiplik talebi ve teslim süreciyle yönetilir; bu ekrandan doğrudan kabul edilemez.</p>
         </div>
       </div>
     </div>

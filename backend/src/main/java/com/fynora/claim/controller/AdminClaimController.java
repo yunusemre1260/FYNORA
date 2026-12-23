@@ -68,6 +68,15 @@ public class AdminClaimController {
                 claimService.reject(id, request != null ? request.note() : null));
     }
 
+    /** Teslim edilmemiş onayı geri alır. */
+    @PatchMapping("/{id}/revoke")
+    public ApiResponse<AdminClaimDetailResponse> revoke(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) ClaimDecisionRequest request) {
+        return ApiResponse.ok("Talebin onayı geri alındı.",
+                claimService.revokeApproval(id, request != null ? request.note() : null));
+    }
+
     /** Sahiplik doğrulaması yapılmış talebin teslimini tamamlar. */
     @PostMapping("/{id}/handover")
     public ApiResponse<AdminClaimDetailResponse> completeHandover(

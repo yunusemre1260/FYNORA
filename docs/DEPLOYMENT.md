@@ -50,7 +50,8 @@ açıklayıcı bir hatayla **başlamaz**.
 
 ### 2.5 Servis ayarları
 - **Root Directory:** `backend/`
-- Build ve healthcheck ayarları `backend/Dockerfile` ve `backend/railway.json` içindedir.
+- Build `backend/Dockerfile` ile yapılır; healthcheck Railway panelinden (servis → Settings) ayarlanır.
+- Yayın: `yayinla.bat` testleri çalıştırır, GitHub'a gönderir (Railway backend'i kendisi günceller) ve siteyi Vercel'e yükler.
 - Healthcheck: `/api/health`
 
 ### 2.6 İlk süper yönetici
@@ -67,9 +68,9 @@ içindir. İstemci adresi canlıda Railway'in yazdığı `X-Real-IP` başlığı
 ## 3. Frontend – Vercel
 
 - **Root Directory:** `frontend/`
-- **Build Command:** `npm run build`
+- **Build Command:** `frontend/vercel.json` içindeki `buildCommand` (backend adresi burada yazılıdır)
 - **Output Directory:** `dist` (otomatik)
-- **Ortam değişkeni:** `VITE_API_BASE_URL=https://<railway-backend-domain>/api`
+- **Backend adresi:** `vercel.json` içinde `VITE_API_BASE_URL=https://<railway-backend-domain>/api`
   (Railway servisinin Settings → Networking → Generate Domain ile aldığı adres)
 
 SPA yönlendirmesi `frontend/vercel.json` ile hazırdır: `/ilanlar/5`, `/giris` gibi tüm

@@ -256,6 +256,16 @@ class ClaimControllerTest {
 
     @WithMockUser(roles = "INSTITUTION_MANAGER")
     @Test
+    void revokeClaim_withoutBody_isAllowed() throws Exception {
+        when(claimService.revokeApproval(50L, null)).thenReturn(adminDetail(ClaimStatus.REJECTED));
+
+        mockMvc.perform(patch("/api/admin/claims/50/revoke"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("REJECTED"));
+    }
+
+    @WithMockUser(roles = "INSTITUTION_MANAGER")
+    @Test
     void approveClaim_noteTooLong_returns400() throws Exception {
         mockMvc.perform(patch("/api/admin/claims/50/approve")
                         .contentType(MediaType.APPLICATION_JSON)

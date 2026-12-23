@@ -77,8 +77,14 @@ export default function ReportFormPage() {
         institutionId: editing ? undefined : (form.institutionId || null),
       };
       const report = editing ? await reportApi.update(Number(id), payload) : await reportApi.create(payload);
-      for (const file of files) await reportApi.uploadPhoto(report.id, file);
-      navigate(`/panel/ilanlarim/${report.id}`);
+      // İlan bu noktada kayıtlıdır: fotoğraf hatası formda kalıp ikinci kez ilan oluşturulmasına yol açmamalı.
+      const failed: string[] = [];
+      for (const file of files) {
+        try { await reportApi.uploadPhoto(report.id, file); } catch (e) { failed.push(`${file.name}: ${errorMessage(e)}`); }
+      }
+      navigate(`/panel/ilanlarim/${report.id}`, failed.length
+        ? { state: { notice: `İlanınız kaydedildi ancak ${failed.length} fotoğraf yüklenemedi (${failed.join(' ')}) Aşağıdaki "Fotoğraf Ekle" düğmesiyle tekrar deneyebilirsiniz.` } }
+        : undefined);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -91,7 +97,7 @@ export default function ReportFormPage() {
     <div className="mx-auto max-w-3xl animate-rise">
       <PageHeader
         eyebrow={editing ? 'İlan Düzenle' : 'Yeni İlan'}
-        title={form.type === 'LOST' ? 'Kayıp ilanı oluştur' : 'Buluntu ilanı oluştur'}
+        title={editing ? 'İlanı düzenle' : form.type === 'LOST' ? 'Kayıp ilanı oluştur' : 'Buluntu ilanı oluştur'}
         description="İlanınız temel doğrulamadan geçerse yayınlanır; şüpheli görülen ilanlar yönetici incelemesine düşer."
       />
       <form className="card space-y-5 p-6 sm:p-8" onSubmit={submit}>

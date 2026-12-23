@@ -67,6 +67,8 @@ class ReportServiceTest {
     private CurrentUserService currentUserService;
     @Mock
     private com.fynora.matching.service.MatchDispatcher matchDispatcher;
+    @Mock
+    private com.fynora.claim.repository.OwnershipClaimRepository claimRepository;
 
     private ReportService reportService;
 
@@ -75,7 +77,7 @@ class ReportServiceTest {
         InstitutionAccessService accessService = new InstitutionAccessService(membershipRepository);
         reportService = new ReportService(reportRepository, photoRepository, categoryService,
                 institutionRepository, accessService, new ReportModerationService(), currentUserService,
-                matchDispatcher);
+                matchDispatcher, claimRepository);
         lenient().when(photoRepository.findByItemReportIdOrderByDisplayOrderAsc(anyLong())).thenReturn(List.of());
     }
 
@@ -304,6 +306,27 @@ class ReportServiceTest {
         ReportDetailResponse response = reportService.close(50L);
 
         assertThat(response.status()).isEqualTo(ReportStatus.CLOSED);
+    }
+
+    @Test
+    void closeArchiveAndUpdate_withApprovedClaim_returnConflictAndKeepReportPublished() {
+        ItemReport report = report(50L, user(7L, User.GlobalRole.USER), null, ReportStatus.PUBLISHED);
+        when(currentUserService.requireCurrentUser()).thenReturn(user(1L, User.GlobalRole.SUPER_ADMIN));
+        when(reportRepository.findById(50L)).thenReturn(Optional.of(report));
+        when(claimRepository.existsByItemReportIdAndStatus(50L,
+                com.fynora.claim.entity.OwnershipClaim.ClaimStatus.APPROVED)).thenReturn(true);
+
+        List<org.assertj.core.api.ThrowableAssert.ThrowingCallable> actions = List.of(
+                () -> reportService.close(50L),
+                () -> reportService.archive(50L),
+                () -> reportService.update(50L, updateRequest()));
+        for (org.assertj.core.api.ThrowableAssert.ThrowingCallable action : actions) {
+            assertThatThrownBy(action)
+                    .isInstanceOf(ApiException.class)
+                    .extracting(ex -> ((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.BUSINESS_RULE_VIOLATION);
+        }
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.PUBLISHED);
     }
 
     @Test

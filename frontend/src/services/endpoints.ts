@@ -1,4 +1,4 @@
-import { buildParams, del, get, patch, post, put, api } from './api';
+import { buildParams, del, get, patch, post, put } from './api';
 import type { AdminClaimDetail, AdminInstitution, AdminMatch, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
@@ -55,11 +55,11 @@ export const claimApi = {
     const form = new FormData(); form.append('file', file); form.append('description', description);
     return post<ClaimEvidence>(`/claims/${id}/evidences`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
-  downloadEvidence: (claimId: number, evidenceId: number) => api.get<Blob>(`/claims/${claimId}/evidences/${evidenceId}`, { responseType: 'blob' }),
   adminList: (params: Record<string, unknown>) => get<Page<ClaimSummary & { claimantFullName: string }>>('/admin/claims', { params: buildParams(params) }),
   adminDetail: (id: number) => get<AdminClaimDetail>(`/admin/claims/${id}`),
   approve: (id: number, note?: string) => patch<AdminClaimDetail>(`/admin/claims/${id}/approve`, { note }),
   reject: (id: number, note?: string) => patch<AdminClaimDetail>(`/admin/claims/${id}/reject`, { note }),
+  revoke: (id: number, note?: string) => patch<AdminClaimDetail>(`/admin/claims/${id}/revoke`, { note }),
   handover: (id: number, notes?: string) => post<AdminClaimDetail>(`/admin/claims/${id}/handover`, { notes }),
 };
 export const notificationApi = {

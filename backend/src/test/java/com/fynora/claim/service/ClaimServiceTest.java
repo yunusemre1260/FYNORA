@@ -385,6 +385,69 @@ class ClaimServiceTest {
     }
 
     @Test
+    void approve_ownClaim_isForbiddenAndStaysPending() {
+        User manager = sampleUser(9L, User.GlobalRole.USER);
+        ItemReport report = sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED,
+                sampleUser(8L, User.GlobalRole.USER), null);
+        OwnershipClaim claim = sampleClaim(50L, manager, report, null, ClaimStatus.PENDING);
+        when(currentUserService.requireCurrentUser()).thenReturn(manager);
+        when(claimRepository.findReportIdForClaim(50L)).thenReturn(Optional.of(10L));
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(report));
+        when(claimRepository.findForUpdateById(50L)).thenReturn(Optional.of(claim));
+
+        assertThatThrownBy(() -> claimService.approve(50L, null))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.FORBIDDEN);
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.PENDING);
+    }
+
+    @Test
+    void revokeApproval_rejectsClaimAndReopensOnlyAutoRejectedClaims() {
+        ItemReport report = sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED,
+                sampleUser(8L, User.GlobalRole.USER), null);
+        OwnershipClaim approved = sampleClaim(50L, sampleUser(7L, User.GlobalRole.USER), report, null,
+                ClaimStatus.APPROVED);
+        OwnershipClaim autoRejected = sampleClaim(51L, sampleUser(6L, User.GlobalRole.USER), report, null,
+                ClaimStatus.REJECTED);
+        autoRejected.setDecisionNote(ClaimService.AUTO_REJECT_NOTE);
+        OwnershipClaim manuallyRejected = sampleClaim(52L, sampleUser(5L, User.GlobalRole.USER), report, null,
+                ClaimStatus.REJECTED);
+        manuallyRejected.setDecisionNote("kanıt yetersiz");
+        when(currentUserService.requireCurrentUser()).thenReturn(sampleUser(9L, User.GlobalRole.USER));
+        when(claimRepository.findReportIdForClaim(50L)).thenReturn(Optional.of(10L));
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(report));
+        when(claimRepository.findForUpdateById(50L)).thenReturn(Optional.of(approved));
+        when(claimRepository.findByItemReportId(10L))
+                .thenReturn(List.of(approved, autoRejected, manuallyRejected));
+
+        AdminClaimDetailResponse response = claimService.revokeApproval(50L, "teslim almaya gelmedi");
+
+        assertThat(response.status()).isEqualTo(ClaimStatus.REJECTED);
+        assertThat(autoRejected.getStatus()).isEqualTo(ClaimStatus.PENDING);
+        assertThat(autoRejected.getDecisionNote()).isNull();
+        assertThat(manuallyRejected.getStatus()).isEqualTo(ClaimStatus.REJECTED);
+        verify(notificationService).notifyClaimRejected(approved);
+    }
+
+    @Test
+    void revokeApproval_onPendingClaim_returnsConflict() {
+        ItemReport report = sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED,
+                sampleUser(8L, User.GlobalRole.USER), null);
+        OwnershipClaim claim = sampleClaim(50L, sampleUser(7L, User.GlobalRole.USER), report, null,
+                ClaimStatus.PENDING);
+        when(currentUserService.requireCurrentUser()).thenReturn(sampleUser(9L, User.GlobalRole.USER));
+        when(claimRepository.findReportIdForClaim(50L)).thenReturn(Optional.of(10L));
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(report));
+        when(claimRepository.findForUpdateById(50L)).thenReturn(Optional.of(claim));
+
+        assertThatThrownBy(() -> claimService.revokeApproval(50L, null))
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.BUSINESS_RULE_VIOLATION);
+    }
+
+    @Test
     void getAdminDetail_callsAccessCheck_whenForbiddenPropagates() {
         OwnershipClaim claim = sampleClaim(50L, sampleUser(7L, User.GlobalRole.USER),
                 sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED, sampleUser(8L, User.GlobalRole.USER), sampleInstitution(3L)),

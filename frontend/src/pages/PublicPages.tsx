@@ -13,6 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { Category, Page, ReportDetail as ReportDetailType, ReportSummary } from '../types/api';
 import { badgeForReportStatus, formatDay, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
+import SecureImage from '../components/SecureImage';
 
 const loginSchema = z.object({ email: z.string().email('Geçerli bir e-posta girin.'), password: z.string().min(1, 'Şifre zorunludur.').max(72) });
 const registerSchema = z.object({ fullName: z.string().trim().min(2, 'Ad soyad en az 2 karakter.').max(120), email: z.string().email('Geçerli bir e-posta girin.'), password: z.string().min(8, 'Şifre en az 8 karakter.').max(72) });
@@ -102,7 +103,7 @@ export function HomePage() {
         <div className="rounded-2xl bg-sand-50 p-5">
           {[['Kategori uyumu', 25, 100], ['Marka', 15, 100], ['Renk', 15, 100], ['Model', 10, 80], ['Ayırt edici özellikler', 10, 65], ['Başlık ve açıklama', 5, 72]].map(([label, weight, value]) => (
             <div key={String(label)} className="mb-4 last:mb-0">
-              <div className="flex justify-between text-xs"><span className="font-semibold text-ink-700">{label}</span><span className="text-ink-400">{value} / {weight}</span></div>
+              <div className="flex justify-between text-xs"><span className="font-semibold text-ink-700">{label}</span><span className="text-ink-400">%{value} · ağırlık {weight}</span></div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-brand-600" style={{ width: `${value}%` }} /></div>
             </div>
           ))}
@@ -169,14 +170,14 @@ export function ReportsPage() {
         </div>
       </div>
       <div className="card mb-6 p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); update('q', String(new FormData(e.currentTarget).get('q') ?? '').trim()); }}>
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <input className="input pl-10" placeholder="Başlık, açıklama veya marka ara..." defaultValue={params.get('q') ?? ''} onKeyDown={(e) => { if (e.key === 'Enter') update('q', (e.target as HTMLInputElement).value.trim()); }} />
+            <input key={params.get('q') ?? ''} name="q" aria-label="İlanlarda ara" className="input pl-10" placeholder="Başlık, açıklama veya marka ara..." defaultValue={params.get('q') ?? ''} />
           </div>
-          <button className="btn-primary sm:w-auto" onClick={() => update('q', (params.get('q') ?? ''))}><Search className="h-4 w-4" />Ara</button>
-          <button className="btn-outline" onClick={() => setFiltersOpen((v) => !v)}><SlidersHorizontal className="h-4 w-4" />Filtreler</button>
-        </div>
+          <button type="submit" className="btn-primary sm:w-auto"><Search className="h-4 w-4" />Ara</button>
+          <button type="button" className="btn-outline" onClick={() => setFiltersOpen((v) => !v)}><SlidersHorizontal className="h-4 w-4" />Filtreler</button>
+        </form>
         {filtersOpen && (
           <div className="mt-4 animate-rise border-t border-ink-100 pt-4">
             <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -195,7 +196,7 @@ export function ReportsPage() {
       {error && <ErrorBox message={error} />}
       {loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="card p-5"><div className="skeleton h-5 w-20" /><div className="skeleton mt-4 h-6 w-3/4" /><div className="skeleton mt-3 h-4 w-1/2" /><div className="skeleton mt-6 h-4 w-2/3" /></div>)}</div>
-      ) : !data || data.content.length === 0 ? (
+      ) : error ? null : !data || data.content.length === 0 ? (
         <EmptyState title="Eşleşen ilan bulunamadı" hint="Filtreleri gevşetmeyi veya farklı bir arama terimi denemeyi öneririz." action={<button className="btn-outline" onClick={() => setParams(new URLSearchParams())}>Filtreleri temizle</button>} />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -237,6 +238,7 @@ export function ReportDetailPage() {
   const [justification, setJustification] = useState('');
   const [verification, setVerification] = useState('');
   const [claimBusy, setClaimBusy] = useState(false);
+  const [claimError, setClaimError] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -245,14 +247,12 @@ export function ReportDetailPage() {
   if (loading) return <Spinner />;
   if (error) return <div className="space-y-4"><ErrorBox message={error} /><Link to="/ilanlar" className="link inline-flex items-center gap-1"><ChevronLeft className="h-4 w-4" />İlanlara dön</Link></div>;
   if (!report) return null;
-  const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api';
-  const photoUrl = (url: string) => `${API_BASE}${url.replace(/^\/api/, '')}`;
 
   return (
     <div className="mx-auto max-w-5xl animate-rise">
       <Link to="/ilanlar" className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 hover:text-ink-900"><ChevronLeft className="h-4 w-4" />Tüm ilanlar</Link>
       <div className="card overflow-hidden">
-        {report.photos.length > 0 && <div className="flex gap-3 overflow-x-auto bg-ink-900 p-3">{report.photos.map((p) => <img key={p.id} src={photoUrl(p.url)} alt={p.caption ?? report.title} className="h-72 max-w-full rounded-xl object-contain" />)}</div>}
+        {report.photos.length > 0 && <div className="flex gap-3 overflow-x-auto bg-ink-900 p-3">{report.photos.map((p) => <SecureImage key={p.id} url={p.url} alt={p.caption ?? report.title} className="h-72 min-w-48 max-w-full rounded-xl object-contain" />)}</div>}
         <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.35fr_.65fr]">
           <div>
             <div className="flex flex-wrap items-center gap-2"><span className={`badge ${report.type === 'LOST' ? 'bg-coral/10 text-coral' : 'bg-brand-50 text-brand-700'}`}>{reportTypeLabel(report.type)}</span><span className={`badge ${badgeForReportStatus(report.status)}`}>{reportStatusLabel[report.status]}</span></div>
@@ -276,16 +276,16 @@ export function ReportDetailPage() {
                 {!session ? <Link to="/giris" className="btn-primary mt-4 w-full">Talep için giriş yapın</Link> : <button className="btn-brand mt-4 w-full" onClick={() => setClaimOpen((v) => !v)}>{claimOpen ? 'Formu kapat' : 'Sahiplik Talebi Oluştur'}</button>}
                 {session && claimOpen && (
                   <div className="mt-4 space-y-3">
-                    {error && <ErrorBox message={error} />}
+                    {claimError && <ErrorBox message={claimError} />}
                     <Field label="Sahiplik açıklaması"><textarea className="input min-h-20" maxLength={4000} value={justification} onChange={(e) => setJustification(e.target.value)} /></Field>
                     <Field label="Doğrulama bilgileri (yalnızca yetkililer görür)"><textarea className="input min-h-20" maxLength={4000} value={verification} onChange={(e) => setVerification(e.target.value)} /></Field>
                     <button className="btn-primary w-full" disabled={claimBusy} onClick={async () => {
-                      if (!justification.trim() || !verification.trim()) { setError('Açıklama ve doğrulama bilgileri zorunludur.'); return; }
-                      setClaimBusy(true); setError('');
+                      if (!justification.trim() || !verification.trim()) { setClaimError('Açıklama ve doğrulama bilgileri zorunludur.'); return; }
+                      setClaimBusy(true); setClaimError('');
                       try {
                         const created = await claimApi.create({ itemReportId: report.id, justification: justification.trim(), verificationDetails: verification.trim(), evidences: [] });
                         navigate(`/panel/taleplerim/${created.id}`);
-                      } catch (e) { setError(errorMessage(e)); } finally { setClaimBusy(false); }
+                      } catch (e) { setClaimError(errorMessage(e)); } finally { setClaimBusy(false); }
                     }}>{claimBusy ? 'Gönderiliyor...' : 'Talebi Gönder'}</button>
                   </div>
                 )}

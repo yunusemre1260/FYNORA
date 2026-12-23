@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ChevronLeft, Paperclip, XCircle } from 'lucide-react';
+import { ChevronLeft, XCircle } from 'lucide-react';
 import { claimApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { ClaimSummary, MyClaimDetail, Page } from '../types/api';
 import { badgeForClaimStatus, claimStatusLabel, formatDate } from '../utils/format';
 import { EmptyState, ErrorBox, PageHeader, Pagination, Spinner, Field } from '../components/ui';
+import SecureImage from '../components/SecureImage';
 
 export function ClaimsPage() {
   const [data, setData] = useState<Page<ClaimSummary> | null>(null);
@@ -53,17 +54,16 @@ export function ClaimDetailPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    setLoading(true);
     claimApi.myDetail(claimId).then(setClaim).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
   }, [claimId]);
   useEffect(() => { load(); }, [load]);
 
   if (loading) return <Spinner />;
-  if (error || !claim) return <div className="space-y-4"><ErrorBox message={error || 'Talep bulunamadı.'} /><Link to="/panel/taleplerim" className="link">Taleplerime dön</Link></div>;
+  if (!claim) return <div className="space-y-4"><ErrorBox message={error || 'Talep bulunamadı.'} /><Link to="/panel/taleplerim" className="link">Taleplerime dön</Link></div>;
 
   const cancel = async () => {
     if (!window.confirm('Talebi iptal etmek istiyor musunuz?')) return;
-    setBusy(true);
+    setBusy(true); setError('');
     try { await claimApi.cancel(claimId); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   const uploadEvidence = async (file: File) => {
@@ -72,21 +72,13 @@ export function ClaimDetailPage() {
     setError('');
     try { await claimApi.uploadEvidence(claimId, file, desc.trim()); setDesc(''); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
-  const download = async (evidenceId: number) => {
-    try {
-      const res = await claimApi.downloadEvidence(claimId, evidenceId);
-      const url = URL.createObjectURL(res.data);
-      window.open(url, '_blank');
-      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-    } catch (e) { setError(errorMessage(e)); }
-  };
 
   return (
     <div className="animate-rise">
       <Link to="/panel/taleplerim" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />Taleplerim</Link>
       <PageHeader eyebrow="Sahiplik Talebi" title={claim.reportTitle}
         action={(claim.status === 'PENDING' || claim.status === 'APPROVED') ? <button className="btn-danger" disabled={busy} onClick={cancel}><XCircle className="h-4 w-4" />Talebi İptal Et</button> : undefined} />
-      {error && <ErrorBox message={error} />}
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <div className="card p-6">
@@ -103,23 +95,23 @@ export function ClaimDetailPage() {
             <h2 className="font-display text-xl font-semibold">Kanıtlar</h2>
             <div className="mt-4 space-y-2">
               {claim.evidences.length === 0 ? <p className="text-sm text-ink-400">Henüz kanıt eklenmedi.</p> : claim.evidences.map((ev) => (
-                <div key={ev.id} className="flex items-center justify-between rounded-xl border border-ink-100 p-3">
+                <div key={ev.id} className="rounded-xl border border-ink-100 p-3">
                   <span className="text-sm">{ev.description ?? 'Kanıt'}{ev.file ? ' (dosya)' : ''}</span>
-                  {ev.file && ev.downloadUrl && <button className="link text-sm" onClick={() => download(ev.id)}><Paperclip className="mr-1 inline h-3.5 w-3.5" />Görüntüle</button>}
+                  {ev.file && ev.downloadUrl && <div className="mt-2"><SecureImage url={ev.downloadUrl} alt={ev.description ?? 'Kanıt'} className="h-40 w-full rounded-lg object-contain" linkToFull /></div>}
                 </div>
               ))}
             </div>
-            {(claim.status === 'PENDING' || claim.status === 'APPROVED') && (
+            {claim.status === 'PENDING' && (
               <div className="mt-5 rounded-xl bg-sand-50 p-4">
                 <h3 className="text-sm font-bold">Dosya kanıtı ekle</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Field label="Kanıt açıklaması"><input className="input" maxLength={1000} value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
                   <label className="btn-outline mt-6 cursor-pointer justify-center">
                     Dosya Seç ve Yükle
-                    <input type="file" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadEvidence(f); e.target.value = ''; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadEvidence(f); e.target.value = ''; }} />
                   </label>
                 </div>
-                <p className="mt-2 text-[11px] text-ink-400">Desteklenen türler ve boyut sınırı backend tarafından doğrulanır.</p>
+                <p className="mt-2 text-[11px] text-ink-400">JPEG, PNG veya WEBP; dosya başına en fazla 5 MB, talep başına en fazla 5 kanıt.</p>
               </div>
             )}
           </div>
@@ -137,7 +129,7 @@ export function ClaimDetailPage() {
           {claim.handover && (
             <div className="card border-brand-200 bg-brand-50 p-6">
               <h2 className="font-display text-lg font-semibold text-brand-900">Teslim bilgisi</h2>
-              <p className="mt-2 text-sm text-brand-900/80">Durum: {claim.handover.status}</p>
+              <p className="mt-2 text-sm text-brand-900/80">Durum: {claim.handover.status === 'COMPLETED' ? 'Teslim edildi' : claim.handover.status}</p>
               <p className="text-sm text-brand-900/80">Tarih: {formatDate(claim.handover.handedOverAt)}</p>
             </div>
           )}
