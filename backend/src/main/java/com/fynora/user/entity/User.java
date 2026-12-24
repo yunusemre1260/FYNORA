@@ -7,6 +7,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Sistem kullanıcısı. Bir kullanıcı birden fazla kuruma üye olabilir;
@@ -50,7 +52,20 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 20)
     private UserStatus status;
 
+    /** Şifre değişince ilerler; bu andan önce verilmiş oturumlar reddedilir. Hiç değişmediyse boştur. */
+    @Column(name = "sessions_valid_from")
+    private Instant sessionsValidFrom;
+
     public User() {
+    }
+
+    /** Token zamanı saniye hassasiyetinde olduğundan saniyeye yuvarlanır. */
+    public void endExistingSessions() {
+        this.sessionsValidFrom = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    public Instant getSessionsValidFrom() {
+        return sessionsValidFrom;
     }
 
     public String getEmail() {

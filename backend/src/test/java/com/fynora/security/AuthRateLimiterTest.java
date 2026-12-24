@@ -29,6 +29,16 @@ class AuthRateLimiterTest {
     }
 
     @Test
+    void passwordResetMails_areLimitedPerAccount() {
+        for (int i = 0; i < AuthRateLimiter.MAX_RESETS_PER_ACCOUNT; i++) {
+            limiter.checkPasswordReset("ali@example.com", "1.1.1." + i);
+        }
+        assertThatThrownBy(() -> limiter.checkPasswordReset("ALI@example.com", "2.2.2.2"))
+                .isInstanceOf(ApiException.class);
+        assertThatCode(() -> limiter.checkPasswordReset("veli@example.com", "2.2.2.2")).doesNotThrowAnyException();
+    }
+
+    @Test
     void attackerFromAnotherAddress_doesNotLockOutOwner() {
         attempt("ali@example.com", "6.6.6.6", AuthRateLimiter.MAX_PER_ACCOUNT_AND_IP);
         assertBlocked("ali@example.com", "6.6.6.6");

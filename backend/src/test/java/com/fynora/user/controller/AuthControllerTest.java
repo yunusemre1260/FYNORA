@@ -17,6 +17,7 @@ import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
 import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.service.AuthService;
+import com.fynora.user.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -43,7 +44,28 @@ class AuthControllerTest {
     private AuthService authService;
 
     @MockitoBean
+    private PasswordResetService passwordResetService;
+
+    @MockitoBean
     private AuthRateLimiter rateLimiter;
+
+    @Test
+    void passwordReset_isPublic_andGivesNeutralAnswer() throws Exception {
+        mockMvc.perform(post("/api/auth/password-reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ali@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Bu adresle bir hesap varsa yenileme bağlantısı gönderildi."));
+        verify(passwordResetService).requestReset("ali@example.com");
+    }
+
+    @Test
+    void passwordResetConfirm_shortPassword_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"kod\",\"newPassword\":\"kisa\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.newPassword").exists());
+        verify(passwordResetService, never()).confirmReset(any());
+    }
 
     @Test
     void login_overLimit_returns429WithoutCheckingPassword() throws Exception {

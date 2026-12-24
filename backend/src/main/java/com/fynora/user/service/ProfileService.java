@@ -57,6 +57,7 @@ public class ProfileService {
             throw ApiException.badRequest("Yeni şifre çok uzun; daha kısa bir şifre seçin.");
         }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.endExistingSessions();
         userRepository.save(user);
     }
 }

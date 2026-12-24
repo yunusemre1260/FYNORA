@@ -1,6 +1,7 @@
 package com.fynora.security;
 
 import com.fynora.institution.service.InstitutionAccessService;
+import com.fynora.user.repository.UserRepository;
 import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,6 +19,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -111,12 +113,14 @@ public class SecurityConfig {
      * Anahtar çok kısa/eksikse başlangıçta ({@link JwtProperties} doğrulamasında) durur.
      */
     @Bean
-    public JwtDecoder jwtDecoder(JwtProperties properties) {
+    public JwtDecoder jwtDecoder(JwtProperties properties, ObjectProvider<UserRepository> userRepository) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(properties.secretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        // Varsayılan doğrulamalara (imza, exp, nbf) beklenen issuer kontrolü eklenir.
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtService.ISSUER));
+        // Varsayılan doğrulamalara (imza, exp, nbf) beklenen issuer ve oturum geçerliliği kontrolü eklenir.
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(JwtService.ISSUER),
+                new SessionValidityValidator(userRepository)));
         return decoder;
     }
 

@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import AppLayout from './layouts/AppLayout';
 import ProtectedRoute from './routes/ProtectedRoute';
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { HomePage, LoginPage, RegisterPage, ReportDetailPage, ReportsPage } from './pages/PublicPages';
 import DashboardPage from './pages/DashboardPage';
 import ReportFormPage from './pages/ReportFormPage';
@@ -43,6 +44,8 @@ export default function App() {
             <Route path="ilanlar/:id" element={<ReportDetailPage />} />
             <Route path="giris" element={<LoginPage />} />
             <Route path="kayit" element={<RegisterPage />} />
+            <Route path="sifremi-unuttum" element={<ForgotPasswordPage />} />
+            <Route path="sifre-yenile" element={<ResetPasswordPage />} />
             <Route path="kvkk" element={<PrivacyPage />} />
             <Route path="yardim" element={<HelpPage />} />
             <Route element={<ProtectedRoute />}>

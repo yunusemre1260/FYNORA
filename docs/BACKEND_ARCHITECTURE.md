@@ -74,6 +74,6 @@ Mevcut CHECK/FK/UNIQUE kısıtları korunur; canlı veri silinmez.
 - Bildirimler yalnızca uygulama içidir; saklama/arşivleme politikası yoktur.
 - Harici bildirim kanalı eklenirse transactional outbox mimarisine geçilmelidir.
 - Offset tabanlı sayfalama büyük tablolarda derin sayfalarda yavaşlayabilir.
-- Token iptali (revocation) yoktur; kullanıcı `SUSPENDED` yapıldığında yeni istekler `CurrentUserService`
+- Şifre değişince eski token'lar reddedilir (`users.sessions_valid_from`); tekil token iptali yoktur. Kullanıcı `SUSPENDED` yapıldığında yeni istekler `CurrentUserService`
   kontrolüyle reddedilir, ancak token'ın kendisi `exp` süresine kadar teknik olarak geçerlidir.
 - Production profili, sürümlü migration aracı (Flyway/Liquibase) ve rate limiting henüz yoktur.

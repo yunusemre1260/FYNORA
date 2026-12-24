@@ -320,6 +320,7 @@ export function LoginPage() {
         <form className="mt-7 space-y-4" onSubmit={submit}>
           <Field label="E-posta" error={errors.email?.message}><input className="input" type="email" autoComplete="email" placeholder="ornek@universite.edu.tr" {...register('email')} /></Field>
           <Field label="Şifre" error={errors.password?.message}><PasswordInput register={register('password')} autoComplete="current-password" /></Field>
+          <p className="text-right text-sm"><Link to="/sifremi-unuttum" className="link underline">Şifremi unuttum</Link></p>
           {errors.root && <ErrorBox message={errors.root.message ?? ''} />}
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Giriş yapılıyor...' : 'Giriş Yap'}</button>
         </form>

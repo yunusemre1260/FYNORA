@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
  *       birkaç denemeyle gerçek sahibini hesabından kilitlemesi istenmez.</li>
  *   <li>Aynı adresten tüm hesaplara: 15 dakikada 200 deneme (kampüste çok kişi tek IP paylaşır).</li>
  *   <li>Aynı adresten kayıt: saatte 100 hesap.</li>
+ *   <li>Şifre yenileme e-postası: saatte aynı hesaba 3, aynı adresten 30. Kodla yenileme denemesi: adres başına 30.</li>
  * </ul>
  *
  * <p>Deneme, şifre kontrolünden önce sayılır; böylece eşzamanlı isteklerle sınır aşılamaz. Başarılı
@@ -32,6 +33,8 @@ public class AuthRateLimiter {
     static final int MAX_PER_ACCOUNT = 50;
     static final int MAX_PER_IP = 200;
     static final int MAX_REGISTRATIONS_PER_IP = 100;
+    static final int MAX_RESETS_PER_ACCOUNT = 3;
+    static final int MAX_RESETS_PER_IP = 30;
     static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     static final Duration REGISTER_WINDOW = Duration.ofHours(1);
     /** Belleğin sınırsız büyümemesi için bu sayıda anahtarda süresi dolanlar temizlenir. */
@@ -71,6 +74,17 @@ public class AuthRateLimiter {
     /** Kayıt denemesini sayar; sınır aşıldıysa 429 fırlatır. */
     public synchronized void checkRegistration(String ip) {
         hit("register:" + ip, MAX_REGISTRATIONS_PER_IP, REGISTER_WINDOW);
+    }
+
+    /** Şifre yenileme e-postası isteğini sayar. Hesap var mı yok mu ayrımı yapılmaz. */
+    public synchronized void checkPasswordReset(String email, String ip) {
+        hit("reset-ip:" + ip, MAX_RESETS_PER_IP, REGISTER_WINDOW);
+        hit("reset:" + normalize(email), MAX_RESETS_PER_ACCOUNT, REGISTER_WINDOW);
+    }
+
+    /** E-postadaki kodla şifre belirleme denemesini sayar. */
+    public synchronized void checkPasswordResetConfirm(String ip) {
+        hit("reset-confirm:" + ip, MAX_RESETS_PER_IP, REGISTER_WINDOW);
     }
 
     private void hit(String key, int limit, Duration window) {

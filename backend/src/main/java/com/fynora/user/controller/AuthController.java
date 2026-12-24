@@ -4,8 +4,11 @@ import com.fynora.common.dto.ApiResponse;
 import com.fynora.security.AuthRateLimiter;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
+import com.fynora.user.dto.PasswordResetConfirmRequest;
+import com.fynora.user.dto.PasswordResetRequest;
 import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.service.AuthService;
+import com.fynora.user.service.PasswordResetService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final AuthRateLimiter rateLimiter;
     private final String clientIpHeader;
 
@@ -32,9 +36,11 @@ public class AuthController {
      * @param clientIpHeader güvenilir vekil sunucunun gerçek istemci IP'sini yazdığı başlık. Yalnızca böyle bir
      *                       sunucunun arkasında tanımlanmalıdır; boşsa bağlantının kendi adresi kullanılır.
      */
-    public AuthController(AuthService authService, AuthRateLimiter rateLimiter,
+    public AuthController(AuthService authService, PasswordResetService passwordResetService,
+                          AuthRateLimiter rateLimiter,
                           @Value("${fynora.security.client-ip-header:}") String clientIpHeader) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
         this.rateLimiter = rateLimiter;
         this.clientIpHeader = clientIpHeader;
     }
@@ -55,6 +61,23 @@ public class AuthController {
         AuthResponse response = authService.login(request);
         rateLimiter.loginSucceeded(request.email(), ip);
         return ApiResponse.ok("Giriş başarılı.", response);
+    }
+
+    /** Yanıt, hesabın var olup olmadığını belli etmez. */
+    @PostMapping("/password-reset")
+    public ApiResponse<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request,
+                                                  HttpServletRequest httpRequest) {
+        rateLimiter.checkPasswordReset(request.email(), clientIp(httpRequest));
+        passwordResetService.requestReset(request.email());
+        return ApiResponse.ok("Bu adresle bir hesap varsa yenileme bağlantısı gönderildi.", null);
+    }
+
+    @PostMapping("/password-reset/confirm")
+    public ApiResponse<Void> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request,
+                                                  HttpServletRequest httpRequest) {
+        rateLimiter.checkPasswordResetConfirm(clientIp(httpRequest));
+        passwordResetService.confirmReset(request);
+        return ApiResponse.ok("Şifreniz yenilendi.", null);
     }
 
     private String clientIp(HttpServletRequest request) {

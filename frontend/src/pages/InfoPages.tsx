@@ -29,7 +29,7 @@ export function PrivacyPage() {
         <Section title="Kimler görebilir?">
           <p><b>Herkes:</b> yayındaki ilanın başlığı, açıklaması, konumu, tarihi ve fotoğrafları. Adınız ve e-postanız ilanda gösterilmez.</p>
           <p><b>Yalnızca siz ve yetkili yönetici:</b> ayırt edici özellikler, doğrulama bilgileri ve kanıtlar.</p>
-          <p><b>Hizmet sağlayıcılar:</b> site Vercel, sunucu ve veritabanı Railway altyapısında çalışır. Bu sunucular yurt dışındadır.</p>
+          <p><b>Hizmet sağlayıcılar:</b> site Vercel, sunucu ve veritabanı Railway altyapısında çalışır. Şifre yenileme e-postaları Brevo ile gönderilir; bunun için adınız ve e-postanız Brevo'ya iletilir. Bu sunucular yurt dışındadır.</p>
           <p>Yüklediğiniz fotoğraflardaki konum ve cihaz bilgisi kaydedilmeden önce otomatik silinir.</p>
         </Section>
         <Section title="Haklarınız"><p>Kanun'un 11. maddesine göre verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini veya silinmesini isteme, itiraz etme ve zararınızın giderilmesini talep etme haklarına sahipsiniz. {ready ? 'Başvurularınızı yukarıdaki adrese iletebilirsiniz.' : 'Başvuru adresi eklendiğinde burada yer alacaktır.'}</p></Section>
@@ -45,6 +45,7 @@ const faq: { q: string; a: ReactNode }[] = [
   { q: 'Eşyamın bulunduğunu nasıl anlarım?', a: 'Kayıp ilanı açtığınızda sistem buluntu ilanlarını tarar ve benzer bir ilan çıkarsa sitedeki bildirimlerinize yazar.' },
   { q: 'Eşleşme puanı eşyanın benim olduğunu gösterir mi?', a: 'Hayır. Puan yalnızca iki ilanın benzerliğini gösterir. Sahipliğe kurum yöneticisi, verdiğiniz bilgilere bakarak karar verir.' },
   { q: 'Talebim onaylandı. Eşyayı nasıl alırım?', a: 'Talep sayfanızda teslim noktası yazar. Giderken kimliğinizi yanınızda götürün; teslim sırasında tutanak imzalamanız istenebilir.' },
+  { q: 'Şifremi unuttum. Ne yapmalıyım?', a: <><Link className="link" to="/sifremi-unuttum">Şifremi unuttum</Link> sayfasına e-postanızı yazın. Gelen bağlantı 30 dakika geçerlidir; görünmüyorsa spam klasörüne bakın.</> },
   { q: 'İlanım neden incelemede?', a: 'Çok kısa, bağlantı içeren veya telefon, e-posta, kimlik numarası gibi bilgiler taşıyan ilanlar yayımlanmadan önce yöneticiye gider.' },
 ];
 

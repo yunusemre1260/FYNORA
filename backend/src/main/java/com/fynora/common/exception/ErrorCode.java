@@ -34,6 +34,9 @@ public enum ErrorCode {
     /** Kısa sürede çok fazla deneme yapıldı. */
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
 
+    /** Gerekli bir dış hizmet şu an kullanılamıyor. */
+    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE),
+
     /** Yakalanmamış, beklenmeyen sunucu hatası. */
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 

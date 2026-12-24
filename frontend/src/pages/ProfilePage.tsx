@@ -6,7 +6,7 @@ import { errorMessage } from '../services/api';
 import { ErrorBox, Field, PageHeader } from '../components/ui';
 
 export default function ProfilePage() {
-  const { session, updateName } = useAuth();
+  const { session, updateName, login, logout } = useAuth();
   const { toast } = useToast();
   const [name, setName] = useState(session?.user.fullName ?? '');
   const [passwords, setPasswords] = useState({ current: '', next: '', repeat: '' });
@@ -26,7 +26,10 @@ export default function ProfilePage() {
     if (passwords.next.length < 8) { setPasswordError('Yeni şifre en az 8 karakter olmalı.'); return; }
     if (passwords.next !== passwords.repeat) { setPasswordError('Yeni şifreler birbiriyle aynı değil.'); return; }
     setBusy(true); setPasswordError('');
-    try { await profileApi.changePassword(passwords.current, passwords.next); setPasswords({ current: '', next: '', repeat: '' }); toast('Şifreniz değiştirildi.'); } catch (e) { setPasswordError(errorMessage(e)); } finally { setBusy(false); }
+    try { await profileApi.changePassword(passwords.current, passwords.next); setPasswords({ current: '', next: '', repeat: '' }); 
+      // Sunucu eski oturumları kapatır; bu sekme yeni şifreyle açık kalır.
+      try { await login(session?.user.email ?? '', passwords.next); toast('Şifreniz değiştirildi. Diğer oturumlar kapatıldı.'); } catch { toast('Şifreniz değiştirildi. Yeniden giriş yapın.'); logout(); }
+    } catch (e) { setPasswordError(errorMessage(e)); } finally { setBusy(false); }
   };
   const role = session?.user.role === 'SUPER_ADMIN' ? 'Süper yönetici' : session?.user.institutionManager ? 'Kurum yöneticisi' : 'Kullanıcı';
 

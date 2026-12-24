@@ -9,7 +9,8 @@ import { ClaimDetailPage } from '../pages/ClaimPages';
 import { targetOf } from '../pages/NotificationsProfilePages';
 import { AuthProvider } from '../contexts/AuthContext';
 import { ToastProvider } from '../contexts/ToastContext';
-import { categoryApi, claimApi, institutionApi, profileApi, reportApi } from '../services/endpoints';
+import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPages';
+import { authApi, categoryApi, claimApi, institutionApi, profileApi, reportApi } from '../services/endpoints';
 import { clearSession, getStoredSession, storeSession } from '../services/api';
 import type { MyClaimDetail, MyReportDetail, Notification } from '../types/api';
 
@@ -20,6 +21,7 @@ describe('account and campus features', () => {
     storeSession({ accessToken: 't', expiresAt: Date.now() + 60000, user: { id: 1, fullName: 'Ali', email: 'a@b.c', role: 'USER' } });
     vi.spyOn(profileApi, 'update').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c' });
     const change = vi.spyOn(profileApi, 'changePassword').mockResolvedValue(undefined);
+    const login = vi.spyOn(authApi, 'login').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c', role: 'USER', institutionManager: false, accessToken: 'yeni', tokenType: 'Bearer', expiresInSeconds: 3600 });
     render(<AuthProvider><ToastProvider><ProfilePage /></ToastProvider></AuthProvider>);
     await userEvent.type(screen.getByLabelText('Görünen ad'), ' Veli');
     await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
@@ -32,6 +34,29 @@ describe('account and campus features', () => {
     await userEvent.type(screen.getByLabelText('Yeni şifre tekrar'), '{Backspace}1');
     await userEvent.click(screen.getByRole('button', { name: 'Şifreyi Değiştir' }));
     await waitFor(() => expect(change).toHaveBeenCalledWith('EskiSifre1', 'YeniSifre1'));
+    await waitFor(() => expect(getStoredSession()?.accessToken).toBe('yeni'));
+    expect(login).toHaveBeenCalledWith('a@b.c', 'YeniSifre1');
+  });
+
+  it('asks for a reset link without revealing whether the account exists', async () => {
+    const request = vi.spyOn(authApi, 'requestPasswordReset').mockResolvedValue(undefined);
+    render(<MemoryRouter><ForgotPasswordPage /></MemoryRouter>);
+    await userEvent.type(screen.getByLabelText('E-posta'), 'ali@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Bağlantı Gönder' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('bir hesap varsa');
+    expect(request).toHaveBeenCalledWith('ali@example.com');
+  });
+
+  it('takes the reset code from the link, hides it and sets the new password', async () => {
+    const confirm = vi.spyOn(authApi, 'confirmPasswordReset').mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/sifre-yenile#kod=abc-123');
+    render(<MemoryRouter><ResetPasswordPage /></MemoryRouter>);
+    expect(window.location.hash).toBe('');
+    await userEvent.type(screen.getByLabelText(/^Yeni şifre \(/), 'YeniSifre1');
+    await userEvent.type(screen.getByLabelText('Yeni şifre tekrar'), 'YeniSifre1');
+    await userEvent.click(screen.getByRole('button', { name: 'Şifreyi Yenile' }));
+    expect(await screen.findByText('Şifreniz yenilendi')).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledWith('abc-123', 'YeniSifre1');
   });
 
   it('preselects the institution from a poster QR code', async () => {

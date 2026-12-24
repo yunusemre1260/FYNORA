@@ -4,6 +4,8 @@ import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminStats, AuthRe
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
   register: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/register', { fullName, email, password }),
+  requestPasswordReset: (email: string) => post<void>('/auth/password-reset', { email }),
+  confirmPasswordReset: (token: string, newPassword: string) => post<void>('/auth/password-reset/confirm', { token, newPassword }),
 };
 export const profileApi = {
   update: (fullName: string) => put<{ id: number; fullName: string; email: string }>('/users/me', { fullName }),

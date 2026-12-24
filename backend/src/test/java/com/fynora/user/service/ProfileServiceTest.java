@@ -59,6 +59,7 @@ class ProfileServiceTest {
         service.changePassword(new PasswordChangeRequest("EskiSifre1", "YeniSifre1"));
 
         assertThat(user.getPasswordHash()).isEqualTo("yeni-ozet");
+        assertThat(user.getSessionsValidFrom()).isNotNull();
         verify(userRepository).save(user);
     }
 

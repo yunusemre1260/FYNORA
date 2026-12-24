@@ -43,6 +43,14 @@ fynora:
     # Tarayıcıdan izin verilen origin listesi (virgülle ayrılmış). Varsayılan yerel Vite geliştirme adresi.
     allowed-origins: ${FYNORA_CORS_ORIGINS:http://localhost:5173}
 
+  mail:
+    # Şifre yenileme e-postaları (Brevo). İkisi de boşsa özellik kapalıdır ve kullanıcıya açıkça söylenir.
+    brevo-api-key: ${BREVO_API_KEY:}
+    # Brevo'da doğrulanmış gönderen adresi.
+    from: ${FYNORA_MAIL_FROM:}
+    # E-postadaki bağlantının site adresi. Boşsa allowed-origins listesindeki ilk adres kullanılır.
+    site-url: ${FYNORA_SITE_URL:}
+
   storage:
     # Fotoğrafların yerel depolama kökü. Proje klasörü dışında tutulur ve
     # FYNORA_STORAGE_PATH ortam değişkeniyle değiştirilebilir (ör. /var/fynora/uploads).

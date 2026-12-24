@@ -13,6 +13,8 @@ yetki yetersizliği 403 (`code=FORBIDDEN`) döner.
 | GET | `/api/health` | Herkese açık | Sağlık kontrolü |
 | POST | `/api/auth/register` | Herkese açık | Kayıt (rol alanları yok sayılır, daima `USER`) |
 | POST | `/api/auth/login` | Herkese açık | Giriş, JWT döner |
+| POST | `/api/auth/password-reset` | Herkese açık | Şifre yenileme bağlantısı yollar; hesap yoksa da aynı yanıt. E-posta ayarı yoksa 503 |
+| POST | `/api/auth/password-reset/confirm` | Herkese açık | `{token, newPassword}`; kod 30 dk geçerli ve tek kullanımlık. Eski oturumlar kapanır |
 
 ## Kategoriler
 | Method | URL | Yetki | Açıklama |
