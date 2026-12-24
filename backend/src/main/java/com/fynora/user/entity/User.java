@@ -52,11 +52,37 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 20)
     private UserStatus status;
 
+    /** Bildirim e-postaları. Sütun sonradan eklendiği için boş olabilir; boş "açık" demektir. */
+    @Column(name = "email_notifications")
+    private Boolean emailNotifications;
+
+    /** E-posta sahipliğinin kanıtlandığı an; boşsa adres doğrulanmamıştır ve bildirim e-postası gitmez. */
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
     /** Şifre değişince ilerler; bu andan önce verilmiş oturumlar reddedilir. Hiç değişmediyse boştur. */
     @Column(name = "sessions_valid_from")
     private Instant sessionsValidFrom;
 
     public User() {
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public void markEmailVerified() {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = Instant.now();
+        }
+    }
+
+    public boolean isEmailNotificationsEnabled() {
+        return !Boolean.FALSE.equals(emailNotifications);
+    }
+
+    public void setEmailNotificationsEnabled(boolean enabled) {
+        this.emailNotifications = enabled;
     }
 
     /** Token zamanı saniye hassasiyetinde olduğundan saniyeye yuvarlanır. */

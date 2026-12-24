@@ -10,6 +10,7 @@ import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.entity.User;
 import com.fynora.user.repository.UserRepository;
 import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,13 +40,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final InstitutionAccessService institutionAccessService;
+    private final ApplicationEventPublisher events;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       InstitutionAccessService institutionAccessService) {
+                       InstitutionAccessService institutionAccessService, ApplicationEventPublisher events) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.institutionAccessService = institutionAccessService;
+        this.events = events;
     }
 
     @Transactional
@@ -73,6 +76,7 @@ public class AuthService {
             // existsByEmail kontrolü ile kaydetme arasındaki yarışa karşı veritabanı kısıtı yedek garantidir.
             throw ApiException.duplicate("Bu e-posta adresi ile kayıtlı bir kullanıcı zaten mevcut.");
         }
+        events.publishEvent(new UserRegisteredEvent(user.getId()));
         return toAuthResponse(user);
     }
 

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -49,11 +50,14 @@ class AuthServiceTest {
     @Mock
     private InstitutionAccessService institutionAccessService;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder, jwtService, institutionAccessService);
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, institutionAccessService, events);
     }
 
     // --- Kayıt ---
@@ -73,6 +77,7 @@ class AuthServiceTest {
         // E-posta büyük harf/girebilir boşluklarla gelse de normalize edilir.
         AuthResponse response = authService.register(
                 new RegisterRequest(" Ali Veli ", "  Ali@Example.COM ", RAW_PASSWORD));
+        verify(events).publishEvent(new UserRegisteredEvent(42L));
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).saveAndFlush(captor.capture());

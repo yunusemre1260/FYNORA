@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
 import com.fynora.mail.EmailSender;
+import com.fynora.mail.SiteLinks;
 import com.fynora.user.dto.PasswordResetConfirmRequest;
 import com.fynora.user.entity.PasswordResetToken;
 import com.fynora.user.entity.User;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -47,13 +49,16 @@ class PasswordResetServiceTest {
     @Mock
     private PlatformTransactionManager transactionManager;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     private PasswordResetService service;
     private User user;
 
     @BeforeEach
     void setUp() {
         service = new PasswordResetService(userRepository, tokenRepository, passwordEncoder, emailSender,
-                transactionManager, "https://site.example/", Runnable::run);
+                transactionManager, new SiteLinks("https://site.example/", ""), events, Runnable::run);
         user = new User();
         ReflectionTestUtils.setField(user, "id", 5L);
         user.setEmail("ali@example.com");
@@ -78,7 +83,7 @@ class PasswordResetServiceTest {
         assertThat(token).hasSize(43);
         assertThat(saved.getValue().getTokenHash()).isEqualTo(PasswordResetService.hash(token)).isNotEqualTo(token);
         assertThat(saved.getValue().getExpiresAt())
-                .isBetween(Instant.now().plusSeconds(1700), Instant.now().plusSeconds(1801));
+                .isBetween(Instant.now().plusSeconds(100), Instant.now().plusSeconds(121));
         assertThat(html.getValue()).contains("Ali &lt;b&gt;").contains("#kod=" + token);
     }
 
@@ -121,6 +126,8 @@ class PasswordResetServiceTest {
 
         assertThat(user.getPasswordHash()).isEqualTo("yeni");
         assertThat(user.getSessionsValidFrom()).isNotNull();
+        assertThat(user.isEmailVerified()).isTrue();
+        verify(events).publishEvent(new PasswordChangedEvent(5L));
         verify(userRepository).save(user);
     }
 

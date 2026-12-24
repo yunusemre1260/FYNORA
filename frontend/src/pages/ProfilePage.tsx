@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { profileApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
+import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { ErrorBox, Field, PageHeader } from '../components/ui';
 
 export default function ProfilePage() {
@@ -13,6 +14,16 @@ export default function ProfilePage() {
   const [nameError, setNameError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mails, setMails] = useState<boolean | null>(null);
+  const [verified, setVerified] = useState(true);
+  const [mailError, setMailError] = useState('');
+  const [mailBusy, setMailBusy] = useState(false);
+  useEffect(() => { profileApi.get().then((p) => { setMails(p.emailNotifications); setVerified(p.emailVerified); }).catch((e) => setMailError(errorMessage(e))); }, []);
+
+  const toggleMails = async (enabled: boolean) => {
+    setMailBusy(true); setMailError('');
+    try { setMails((await profileApi.setEmailNotifications(enabled)).emailNotifications); toast(enabled ? 'E-posta bildirimleri açıldı.' : 'E-posta bildirimleri kapatıldı.'); } catch (e) { setMailError(errorMessage(e)); } finally { setMailBusy(false); }
+  };
 
   const saveName = async (event: FormEvent) => {
     event.preventDefault();
@@ -36,6 +47,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-xl animate-rise">
       <PageHeader eyebrow="Profil" title="Hesabınız" description={`${session?.user.email ?? ''} · ${role}`} />
+      {!verified && <VerifyEmailNotice />}
       <form className="card space-y-4 p-6" onSubmit={saveName}>
         <h2 className="font-display text-lg font-semibold">Ad soyad</h2>
         <Field label="Görünen ad"><input className="input" autoComplete="name" maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></Field>
@@ -51,6 +63,15 @@ export default function ProfilePage() {
         {passwordError && <ErrorBox message={passwordError} />}
         <button className="btn-primary" disabled={busy}>Şifreyi Değiştir</button>
       </form>
+      <section className="card mt-6 space-y-3 p-6">
+        <h2 className="font-display text-lg font-semibold">E-posta bildirimleri</h2>
+        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-700">
+          <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-700" checked={mails ?? false} disabled={mails === null || mailBusy} onChange={(e) => void toggleMails(e.target.checked)} />
+          <span>Kayıp eşyama benzer bir ilan bulununca, talebim veya ilanım sonuçlanınca e-posta gönder.</span>
+        </label>
+        <p className="text-xs leading-relaxed text-ink-500">Kapatsanız da bildirimler sitede görünür. Şifre yenileme e-postaları bu ayardan etkilenmez.</p>
+        {mailError && <ErrorBox message={mailError} />}
+      </section>
       <p className="mt-6 text-xs leading-relaxed text-ink-500">Güvenliğiniz için oturumunuz sekme kapanınca veya bir saat sonra sona erer.</p>
     </div>
   );

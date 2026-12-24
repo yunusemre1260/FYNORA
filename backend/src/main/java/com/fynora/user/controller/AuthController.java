@@ -3,11 +3,13 @@ package com.fynora.user.controller;
 import com.fynora.common.dto.ApiResponse;
 import com.fynora.security.AuthRateLimiter;
 import com.fynora.user.dto.AuthResponse;
+import com.fynora.user.dto.EmailVerificationRequest;
 import com.fynora.user.dto.LoginRequest;
 import com.fynora.user.dto.PasswordResetConfirmRequest;
 import com.fynora.user.dto.PasswordResetRequest;
 import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.service.AuthService;
+import com.fynora.user.service.EmailVerificationService;
 import com.fynora.user.service.PasswordResetService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -29,6 +31,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final EmailVerificationService emailVerificationService;
     private final AuthRateLimiter rateLimiter;
     private final String clientIpHeader;
 
@@ -37,10 +40,11 @@ public class AuthController {
      *                       sunucunun arkasında tanımlanmalıdır; boşsa bağlantının kendi adresi kullanılır.
      */
     public AuthController(AuthService authService, PasswordResetService passwordResetService,
-                          AuthRateLimiter rateLimiter,
+                          EmailVerificationService emailVerificationService, AuthRateLimiter rateLimiter,
                           @Value("${fynora.security.client-ip-header:}") String clientIpHeader) {
         this.authService = authService;
         this.passwordResetService = passwordResetService;
+        this.emailVerificationService = emailVerificationService;
         this.rateLimiter = rateLimiter;
         this.clientIpHeader = clientIpHeader;
     }
@@ -78,6 +82,14 @@ public class AuthController {
         rateLimiter.checkPasswordResetConfirm(clientIp(httpRequest));
         passwordResetService.confirmReset(request);
         return ApiResponse.ok("Şifreniz yenilendi.", null);
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<Void> verifyEmail(@Valid @RequestBody EmailVerificationRequest request,
+                                         HttpServletRequest httpRequest) {
+        rateLimiter.checkEmailVerification(clientIp(httpRequest));
+        emailVerificationService.verify(request.token());
+        return ApiResponse.ok("E-posta adresiniz doğrulandı.", null);
     }
 
     private String clientIp(HttpServletRequest request) {

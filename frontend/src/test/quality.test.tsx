@@ -9,7 +9,7 @@ import { ClaimDetailPage } from '../pages/ClaimPages';
 import { targetOf } from '../pages/NotificationsProfilePages';
 import { AuthProvider } from '../contexts/AuthContext';
 import { ToastProvider } from '../contexts/ToastContext';
-import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPages';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from '../pages/PasswordResetPages';
 import { authApi, categoryApi, claimApi, institutionApi, profileApi, reportApi } from '../services/endpoints';
 import { clearSession, getStoredSession, storeSession } from '../services/api';
 import type { MyClaimDetail, MyReportDetail, Notification } from '../types/api';
@@ -19,7 +19,8 @@ describe('account and campus features', () => {
 
   it('updates the name and checks new passwords before sending', async () => {
     storeSession({ accessToken: 't', expiresAt: Date.now() + 60000, user: { id: 1, fullName: 'Ali', email: 'a@b.c', role: 'USER' } });
-    vi.spyOn(profileApi, 'update').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c' });
+    vi.spyOn(profileApi, 'get').mockResolvedValue({ id: 1, fullName: 'Ali', email: 'a@b.c', emailNotifications: true, emailVerified: true });
+    vi.spyOn(profileApi, 'update').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c', emailNotifications: true, emailVerified: true });
     const change = vi.spyOn(profileApi, 'changePassword').mockResolvedValue(undefined);
     const login = vi.spyOn(authApi, 'login').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c', role: 'USER', institutionManager: false, accessToken: 'yeni', tokenType: 'Bearer', expiresInSeconds: 3600 });
     render(<AuthProvider><ToastProvider><ProfilePage /></ToastProvider></AuthProvider>);
@@ -36,6 +37,39 @@ describe('account and campus features', () => {
     await waitFor(() => expect(change).toHaveBeenCalledWith('EskiSifre1', 'YeniSifre1'));
     await waitFor(() => expect(getStoredSession()?.accessToken).toBe('yeni'));
     expect(login).toHaveBeenCalledWith('a@b.c', 'YeniSifre1');
+  });
+
+  it('turns notification e-mails off from the profile page', async () => {
+    storeSession({ accessToken: 't', expiresAt: Date.now() + 60000, user: { id: 1, fullName: 'Ali', email: 'a@b.c', role: 'USER' } });
+    vi.spyOn(profileApi, 'get').mockResolvedValue({ id: 1, fullName: 'Ali', email: 'a@b.c', emailNotifications: true, emailVerified: true });
+    const set = vi.spyOn(profileApi, 'setEmailNotifications').mockResolvedValue({ id: 1, fullName: 'Ali', email: 'a@b.c', emailNotifications: false, emailVerified: true });
+    render(<AuthProvider><ToastProvider><ProfilePage /></ToastProvider></AuthProvider>);
+    const box = screen.getByRole('checkbox');
+    await waitFor(() => expect(box).toBeChecked());
+    await userEvent.click(box);
+    expect(set).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(box).not.toBeChecked());
+  });
+
+  it('offers a verification mail to an unverified user', async () => {
+    storeSession({ accessToken: 't', expiresAt: Date.now() + 60000, user: { id: 1, fullName: 'Ali', email: 'a@b.c', role: 'USER' } });
+    vi.spyOn(profileApi, 'get').mockResolvedValue({ id: 1, fullName: 'Ali', email: 'a@b.c', emailNotifications: true, emailVerified: false });
+    const resend = vi.spyOn(profileApi, 'resendVerification').mockResolvedValue(undefined);
+    render(<AuthProvider><ToastProvider><ProfilePage /></ToastProvider></AuthProvider>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Doğrulama e-postası gönder' }));
+    expect(await screen.findByText(/Doğrulama e-postası yolda/)).toBeInTheDocument();
+    expect(resend).toHaveBeenCalledOnce();
+  });
+
+  it('verifies the address only after the user presses the button', async () => {
+    const verify = vi.spyOn(authApi, 'verifyEmail').mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/e-posta-dogrula#kod=1.2.x');
+    render(<MemoryRouter><VerifyEmailPage /></MemoryRouter>);
+    expect(window.location.hash).toBe('');
+    expect(verify).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'E-postamı Doğrula' }));
+    expect(await screen.findByText('E-postanız doğrulandı')).toBeInTheDocument();
+    expect(verify).toHaveBeenCalledWith('1.2.x');
   });
 
   it('asks for a reset link without revealing whether the account exists', async () => {

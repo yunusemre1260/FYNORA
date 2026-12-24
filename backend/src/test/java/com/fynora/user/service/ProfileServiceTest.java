@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,12 +33,18 @@ class ProfileServiceTest {
     @Mock
     private CurrentUserService currentUserService;
 
+    @Mock
+    private AccountMailer accountMailer;
+    @Mock
+    private ApplicationEventPublisher events;
+
     private ProfileService service;
     private User user;
 
     @BeforeEach
     void setUp() {
-        service = new ProfileService(userRepository, passwordEncoder, currentUserService, new AuthRateLimiter());
+        service = new ProfileService(userRepository, passwordEncoder, currentUserService, new AuthRateLimiter(),
+                accountMailer, events);
         user = new User();
         user.setEmail("ali@example.com");
         user.setFullName("Ali");
@@ -52,6 +59,13 @@ class ProfileServiceTest {
     }
 
     @Test
+    void emailNotifications_areOnByDefault_andCanBeTurnedOff() {
+        when(userRepository.save(user)).thenReturn(user);
+        assertThat(service.getProfile().emailNotifications()).isTrue();
+        assertThat(service.setEmailNotifications(false).emailNotifications()).isFalse();
+    }
+
+    @Test
     void changePassword_withCorrectCurrentPassword_storesNewHash() {
         when(passwordEncoder.matches("EskiSifre1", "eski-ozet")).thenReturn(true);
         when(passwordEncoder.encode("YeniSifre1")).thenReturn("yeni-ozet");
@@ -60,6 +74,7 @@ class ProfileServiceTest {
 
         assertThat(user.getPasswordHash()).isEqualTo("yeni-ozet");
         assertThat(user.getSessionsValidFrom()).isNotNull();
+        verify(events).publishEvent(any(PasswordChangedEvent.class));
         verify(userRepository).save(user);
     }
 

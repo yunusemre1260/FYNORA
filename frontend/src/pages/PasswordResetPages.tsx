@@ -27,7 +27,7 @@ export function ForgotPasswordPage() {
   };
   if (sent) return (
     <Card eyebrow="E-postanızı kontrol edin" title="Bağlantı yolda">
-      <div role="status" className="mt-5 flex gap-3 rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-ink-700"><MailCheck className="h-5 w-5 shrink-0 text-brand-700" /><p><b>{email.trim()}</b> adresiyle bir hesap varsa yenileme bağlantısı birkaç dakika içinde gelir. Bağlantı 30 dakika geçerlidir.</p></div>
+      <div role="status" className="mt-5 flex gap-3 rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-ink-700"><MailCheck className="h-5 w-5 shrink-0 text-brand-700" /><p><b>{email.trim()}</b> adresiyle bir hesap varsa yenileme bağlantısı birazdan gelir. Bağlantı yalnızca 2 dakika geçerlidir; e-postayı hemen açın.</p></div>
       <p className="mt-4 text-sm text-ink-500">Gelmediyse spam (gereksiz) klasörüne de bakın.</p>
       <button className="btn-outline mt-6 w-full" onClick={() => setSent(false)}>Tekrar gönder</button>
       <Link to="/giris" className="link mt-5 block text-center text-sm underline">Girişe dön</Link>
@@ -42,6 +42,32 @@ export function ForgotPasswordPage() {
         <button className="btn-primary w-full py-3" disabled={busy}>{busy ? 'Gönderiliyor...' : 'Bağlantı Gönder'}</button>
       </form>
       <Link to="/giris" className="link mt-6 block text-center text-sm underline">Girişe dön</Link>
+    </Card>
+  );
+}
+
+export function VerifyEmailPage() {
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('kod') ?? '');
+  const [state, setState] = useState<'idle' | 'done'>('idle');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname); }, []);
+  const verify = async () => {
+    setBusy(true); setError('');
+    try { await authApi.verifyEmail(token); setState('done'); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  };
+  if (state === 'done') return (
+    <Card eyebrow="Tamamlandı" title="E-postanız doğrulandı">
+      <p role="status" className="mt-5 flex gap-3 rounded-xl bg-brand-50 p-4 text-sm text-ink-700"><ShieldCheck className="h-5 w-5 shrink-0 text-brand-700" />Artık önemli gelişmeleri e-postayla alacaksınız.</p>
+      <Link to="/panel" className="btn-primary mt-6 w-full py-3">Panele git</Link>
+    </Card>
+  );
+  return (
+    <Card eyebrow="E-posta doğrulama" title={token ? 'E-postanızı doğrulayın' : 'Bağlantı eksik'}>
+      <p className="mt-3 text-sm text-ink-500">{token ? 'Bu adresin size ait olduğunu onaylamak için düğmeye basın.' : 'Bu sayfayı e-postanızdaki bağlantıdan açın. Yeni bağlantıyı Profil sayfasından isteyebilirsiniz.'}</p>
+      {error && <div className="mt-4"><ErrorBox message={error} /></div>}
+      {token ? <button className="btn-primary mt-6 w-full py-3" disabled={busy} onClick={() => void verify()}>{busy ? 'Doğrulanıyor...' : 'E-postamı Doğrula'}</button>
+        : <Link to="/panel/profil" className="btn-primary mt-6 w-full py-3">Profil sayfasına git</Link>}
     </Card>
   );
 }

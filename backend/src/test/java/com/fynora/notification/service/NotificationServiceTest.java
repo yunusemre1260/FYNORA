@@ -23,6 +23,7 @@ import com.fynora.notification.dto.ReadAllResponse;
 import com.fynora.notification.dto.UnreadCountResponse;
 import com.fynora.notification.entity.Notification;
 import com.fynora.notification.entity.Notification.NotificationType;
+import com.fynora.notification.mail.NotificationMailEvent;
 import com.fynora.notification.repository.NotificationRepository;
 import com.fynora.report.entity.ItemReport;
 import com.fynora.report.entity.ItemReport.ReportStatus;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -59,12 +61,49 @@ class NotificationServiceTest {
     @Mock
     private CurrentUserService currentUserService;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     private NotificationService notificationService;
 
     @BeforeEach
     void setUp() {
         notificationService = new NotificationService(notificationRepository, membershipRepository,
-                userRepository, currentUserService);
+                userRepository, currentUserService, events);
+    }
+
+    // --- E-posta duyurusu ---
+
+    @Test
+    void matchMail_goesOnlyToTheOwnerOfTheLostItem() {
+        when(notificationRepository.insertIfAbsent(anyLong(), any(), any(), any(), any(), anyLong())).thenReturn(1);
+
+        notificationService.notifyMatchSuggested(sampleSuggestion(20L,
+                sampleReport(11L, ReportType.LOST, sampleUser(7L)),
+                sampleReport(10L, ReportType.FOUND, sampleUser(8L))));
+
+        verify(events, times(1)).publishEvent(any(Object.class));
+        verify(events).publishEvent(new NotificationMailEvent(7L, NotificationService.MATCH_TITLE,
+                NotificationService.MATCH_CONTENT, "/panel/ilanlarim/11", true));
+    }
+
+    @Test
+    void repeatedNotification_isNotMailedAgain() {
+        when(notificationRepository.insertIfAbsent(anyLong(), any(), any(), any(), any(), anyLong())).thenReturn(0);
+
+        notificationService.notifyReportReviewed(sampleReport(11L, ReportType.LOST, sampleUser(7L)), true);
+
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void reviewAfterResubmission_isMailedAgain() {
+        when(notificationRepository.replaceExisting(anyLong(), any(), any(), any(), any(), anyLong())).thenReturn(1);
+
+        notificationService.notifyReportReviewed(sampleReport(11L, ReportType.LOST, sampleUser(7L)), true);
+
+        verify(events).publishEvent(new NotificationMailEvent(7L, NotificationService.REPORT_APPROVED_TITLE,
+                NotificationService.REPORT_APPROVED_CONTENT, "/panel/ilanlarim/11", false));
     }
 
     // --- Olay tetikleyicileri ---

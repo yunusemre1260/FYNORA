@@ -2,7 +2,9 @@ package com.fynora.user.service;
 
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
+import com.fynora.mail.EmailLayout;
 import com.fynora.mail.EmailSender;
+import com.fynora.mail.SiteLinks;
 import com.fynora.user.dto.PasswordResetConfirmRequest;
 import com.fynora.user.entity.PasswordResetToken;
 import com.fynora.user.entity.User;
@@ -25,20 +27,19 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.util.HtmlUtils;
 
 /**
  * "Şifremi unuttum" akışı.
  *
  * <ul>
  *   <li>Hesabın var olup olmadığı ne yanıttan ne de yanıt süresinden anlaşılır: asıl iş arka planda yapılır.</li>
- *   <li>Kod 256 bit rastgeledir, 30 dakika geçerlidir, tek kullanımlıktır ve yalnızca özeti saklanır.</li>
+ *   <li>Kod 256 bit rastgeledir, 2 dakika geçerlidir, tek kullanımlıktır ve yalnızca özeti saklanır.</li>
  *   <li>Bağlantı adresi ayardan gelir; istekteki Host başlığına güvenilmez. Kod adresin {@code #} kısmındadır,
  *       bu yüzden sunucu loglarına düşmez.</li>
  *   <li>Şifre yenilenince daha önce açılmış oturumlar geçersiz olur.</li>
@@ -47,7 +48,7 @@ import org.springframework.web.util.HtmlUtils;
 @Service
 public class PasswordResetService {
 
-    static final Duration VALIDITY = Duration.ofMinutes(30);
+    static final Duration VALIDITY = Duration.ofMinutes(2);
     static final String INVALID_LINK = "Bu bağlantı geçersiz veya süresi dolmuş. Yeni bir bağlantı isteyin.";
     private static final int MAX_PASSWORD_BYTES = 72;
 
@@ -58,29 +59,31 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final EmailSender emailSender;
     private final TransactionTemplate transaction;
-    private final String siteUrl;
+    private final SiteLinks siteLinks;
+    private final ApplicationEventPublisher events;
     private final Executor executor;
     private final SecureRandom random = new SecureRandom();
 
     @Autowired
     public PasswordResetService(UserRepository userRepository, PasswordResetTokenRepository tokenRepository,
                                 PasswordEncoder passwordEncoder, EmailSender emailSender,
-                                PlatformTransactionManager transactionManager,
-                                @Value("${fynora.mail.site-url:}") String siteUrl,
-                                @Value("${fynora.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
+                                PlatformTransactionManager transactionManager, SiteLinks siteLinks,
+                                ApplicationEventPublisher events) {
         this(userRepository, tokenRepository, passwordEncoder, emailSender, transactionManager,
-                siteUrl.isBlank() ? allowedOrigins.split(",")[0] : siteUrl, backgroundExecutor());
+                siteLinks, events, backgroundExecutor());
     }
 
     PasswordResetService(UserRepository userRepository, PasswordResetTokenRepository tokenRepository,
                          PasswordEncoder passwordEncoder, EmailSender emailSender,
-                         PlatformTransactionManager transactionManager, String siteUrl, Executor executor) {
+                         PlatformTransactionManager transactionManager, SiteLinks siteLinks,
+                         ApplicationEventPublisher events, Executor executor) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailSender = emailSender;
         this.transaction = new TransactionTemplate(transactionManager);
-        this.siteUrl = siteUrl.trim().replaceAll("/+$", "");
+        this.siteLinks = siteLinks;
+        this.events = events;
         this.executor = executor;
     }
 
@@ -120,7 +123,7 @@ public class PasswordResetService {
                 tokenRepository.deleteForUserAndExpired(user.getId(), now);
                 tokenRepository.save(new PasswordResetToken(user.getId(), hash(token), now.plus(VALIDITY)));
             });
-            sendMail(user, siteUrl + "/sifre-yenile#kod=" + token);
+            sendMail(user, siteLinks.to("/sifre-yenile#kod=" + token));
         } catch (RuntimeException e) {
             // Kod ve e-posta adresi loglanmaz.
             log.error("Şifre yenileme e-postası gönderilemedi: {}", e.getMessage());
@@ -143,24 +146,18 @@ public class PasswordResetService {
                 .orElseThrow(() -> ApiException.badRequest(INVALID_LINK));
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.endExistingSessions();
+        // Bağlantı e-postaya geldiği için adresin sahibi olduğu da kanıtlanmıştır.
+        user.markEmailVerified();
         userRepository.save(user);
+        events.publishEvent(new PasswordChangedEvent(userId));
     }
 
     private void sendMail(User user, String link) {
-        String text = "Merhaba " + user.getFullName() + ",\n\n"
-                + "FYNORA hesabın için şifre yenileme isteği aldık. Yeni şifreni belirlemek için bu bağlantıyı aç:\n\n"
-                + link + "\n\nBağlantı 30 dakika geçerlidir ve bir kez kullanılabilir.\n"
-                + "Bu isteği sen yapmadıysan bu e-postayı yok say; şifren değişmez.\n\nFYNORA";
-        String html = """
-                <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1f2933;line-height:1.6">
-                <h2>Şifreni yenile</h2>
-                <p>Merhaba %1$s,</p>
-                <p>FYNORA hesabın için şifre yenileme isteği aldık. Yeni şifreni belirlemek için düğmeye bas.</p>
-                <p><a href="%2$s" style="display:inline-block;background:#0f766e;color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Yeni şifre belirle</a></p>
-                <p style="font-size:13px">Düğme çalışmazsa bu adresi tarayıcına yapıştır:<br>%2$s</p>
-                <p style="font-size:13px">Bağlantı 30 dakika geçerlidir ve bir kez kullanılabilir. Bu isteği sen yapmadıysan bu e-postayı yok say; şifren değişmez.</p>
-                </div>
-                """.formatted(HtmlUtils.htmlEscape(user.getFullName(), "UTF-8"), link);
+        String message = "FYNORA hesabın için şifre yenileme isteği aldık. Yeni şifreni belirlemek için bağlantıyı aç.";
+        String footer = "Bağlantı 2 dakika geçerlidir ve bir kez kullanılabilir. "
+                + "Bu isteği sen yapmadıysan bu e-postayı yok say; şifren değişmez.";
+        String text = EmailLayout.text(user.getFullName(), message, link, footer);
+        String html = EmailLayout.html("Şifreni yenile", user.getFullName(), message, "Yeni şifre belirle", link, footer);
         emailSender.send(user.getEmail(), user.getFullName(), "FYNORA şifre yenileme", text, html);
     }
 

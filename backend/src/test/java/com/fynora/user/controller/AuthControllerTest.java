@@ -17,6 +17,7 @@ import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
 import com.fynora.user.dto.RegisterRequest;
 import com.fynora.user.service.AuthService;
+import com.fynora.user.service.EmailVerificationService;
 import com.fynora.user.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +48,18 @@ class AuthControllerTest {
     private PasswordResetService passwordResetService;
 
     @MockitoBean
+    private EmailVerificationService emailVerificationService;
+
+    @MockitoBean
     private AuthRateLimiter rateLimiter;
+
+    @Test
+    void verifyEmail_isPublic() throws Exception {
+        mockMvc.perform(post("/api/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"1.2.imza\"}"))
+                .andExpect(status().isOk());
+        verify(emailVerificationService).verify("1.2.imza");
+    }
 
     @Test
     void passwordReset_isPublic_andGivesNeutralAnswer() throws Exception {

@@ -71,8 +71,13 @@ Mevcut CHECK/FK/UNIQUE kısıtları korunur; canlı veri silinmez.
 - Kapsam ayrıntıları: `docs/TEST_RELIABILITY_REPORT.md`, modül dokümanları ve `docs/API_ENDPOINTS.md`.
 
 ## Bilinen Sınırlamalar / Teknik Borç
-- Bildirimler yalnızca uygulama içidir; saklama/arşivleme politikası yoktur.
-- Harici bildirim kanalı eklenirse transactional outbox mimarisine geçilmelidir.
+- Bildirimler uygulama içindedir; kayıp ilanına eşleşme, talep kararı ve ilan incelemesi ayrıca e-postayla
+  gönderilir (`NotificationMailer`, commit sonrası, yalnızca doğrulanmış adrese,
+  eşleşmede kişi başına saatte 1). Günlük e-posta payları `MailQuota` içindedir; `AccountMailer` doğrulama ve
+  "şifren değişti" e-postalarını gönderir.
+  Saklama/arşivleme politikası yoktur.
+- E-postalar bellekteki kuyruktan gider: gönderim anında sunucu kapanırsa o e-posta kaybolur, site içi bildirim
+  kalır. Kayıp kabul edilemez hale gelirse transactional outbox mimarisine geçilmelidir.
 - Offset tabanlı sayfalama büyük tablolarda derin sayfalarda yavaşlayabilir.
 - Şifre değişince eski token'lar reddedilir (`users.sessions_valid_from`); tekil token iptali yoktur. Kullanıcı `SUSPENDED` yapıldığında yeni istekler `CurrentUserService`
   kontrolüyle reddedilir, ancak token'ın kendisi `exp` süresine kadar teknik olarak geçerlidir.

@@ -11,6 +11,7 @@ import com.fynora.notification.dto.ReadAllResponse;
 import com.fynora.notification.dto.UnreadCountResponse;
 import com.fynora.notification.entity.Notification;
 import com.fynora.notification.entity.Notification.NotificationType;
+import com.fynora.notification.mail.NotificationMailEvent;
 import com.fynora.notification.repository.NotificationRepository;
 import com.fynora.report.entity.ItemReport;
 import com.fynora.security.CurrentUserService;
@@ -22,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,7 +37,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>Tüm bildirimler, ilgili iş işleminin (talep oluşturma/onay/ret/iptal, teslim, eşleşme) transaction'ı
  *       içinde oluşturulur; iş işlemi rollback olursa bildirim de oluşmaz, bildirim oluşturma hatası da
- *       iş işlemini geri alır (güçlü tutarlılık). Harici e-posta/SMS/push entegrasyonu yoktur.</li>
+ *       iş işlemini geri alır (güçlü tutarlılık).</li>
+ *   <li>Kullanıcının beklediği sonuçlar (kayıp ilanına eşleşme, talep kararı, ilan incelemesi) ayrıca e-postayla
+ *       duyurulur; bunu işlem kesinleşince {@link com.fynora.notification.mail.NotificationMailer} yapar.</li>
  *   <li>Aynı olay için aynı alıcıya ikinci bildirim oluşturulmaz
  *       ({@code recipient + type + referenceType + referenceId} tekrar kontrolü).</li>
  *   <li>Alıcılar daima sunucu tarafında belirlenir; istemciden alıcı bilgisi kabul edilmez.</li>
@@ -84,15 +88,18 @@ public class NotificationService {
     private final InstitutionMembershipRepository membershipRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+    private final ApplicationEventPublisher events;
 
     public NotificationService(NotificationRepository notificationRepository,
                                InstitutionMembershipRepository membershipRepository,
                                UserRepository userRepository,
-                               CurrentUserService currentUserService) {
+                               CurrentUserService currentUserService,
+                               ApplicationEventPublisher events) {
         this.notificationRepository = notificationRepository;
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
         this.currentUserService = currentUserService;
+        this.events = events;
     }
 
     // --- Olay tetikleyicileri (iş transaction'ı içinde çağrılır) ---
@@ -106,9 +113,15 @@ public class NotificationService {
         Map<Long, User> recipients = new LinkedHashMap<>();
         addRecipient(recipients, suggestion.getLostReport() != null ? suggestion.getLostReport().getReporter() : null);
         addRecipient(recipients, suggestion.getFoundReport() != null ? suggestion.getFoundReport().getReporter() : null);
+        User lostOwner = suggestion.getLostReport() != null ? suggestion.getLostReport().getReporter() : null;
         for (User recipient : recipients.values()) {
-            createIfAbsent(recipient, NotificationType.MATCH_SUGGESTED, MATCH_TITLE, MATCH_CONTENT,
+            boolean created = createIfAbsent(recipient, NotificationType.MATCH_SUGGESTED, MATCH_TITLE, MATCH_CONTENT,
                     REF_MATCH_SUGGESTION, suggestion.getId());
+            // E-posta yalnızca eşyasını arayan kişiye gider; bulan kişinin yapacağı bir işlem yoktur.
+            if (created && lostOwner != null && recipient.getId().equals(lostOwner.getId())) {
+                events.publishEvent(new NotificationMailEvent(recipient.getId(), MATCH_TITLE, MATCH_CONTENT,
+                        "/panel/ilanlarim/" + suggestion.getLostReport().getId(), true));
+            }
         }
     }
 
@@ -130,8 +143,7 @@ public class NotificationService {
         if (claim == null || claim.getId() == null) {
             return;
         }
-        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_APPROVED, CLAIM_APPROVED_TITLE,
-                CLAIM_APPROVED_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+        notifyClaimant(claim, NotificationType.CLAIM_APPROVED, CLAIM_APPROVED_TITLE, CLAIM_APPROVED_CONTENT);
     }
 
     /** Talep reddi: talep sahibine yalnızca güvenli genel açıklama gönderilir. */
@@ -140,8 +152,7 @@ public class NotificationService {
         if (claim == null || claim.getId() == null) {
             return;
         }
-        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE,
-                CLAIM_REJECTED_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+        notifyClaimant(claim, NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE, CLAIM_REJECTED_CONTENT);
     }
 
     /**
@@ -155,8 +166,7 @@ public class NotificationService {
             return;
         }
         String content = dueToHandover ? CLAIM_AUTO_REJECTED_HANDOVER_CONTENT : CLAIM_AUTO_REJECTED_APPROVAL_CONTENT;
-        createIfAbsent(claim.getClaimant(), NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE,
-                content, REF_OWNERSHIP_CLAIM, claim.getId());
+        notifyClaimant(claim, NotificationType.CLAIM_REJECTED, CLAIM_REJECTED_TITLE, content);
     }
 
     /** Talep iptali: yalnızca ilgili kurum yöneticileri / SUPER_ADMIN bilgilendirilir. */
@@ -200,10 +210,15 @@ public class NotificationService {
         String title = approved ? REPORT_APPROVED_TITLE : REPORT_REJECTED_TITLE;
         String content = approved ? REPORT_APPROVED_CONTENT : REPORT_REJECTED_CONTENT;
         try {
-            if (notificationRepository.replaceExisting(recipientId, type, title, content,
-                    REF_ITEM_REPORT, report.getId()) == 0) {
-                notificationRepository.insertIfAbsent(recipientId, type, title, content,
+            int written = notificationRepository.replaceExisting(recipientId, type, title, content,
+                    REF_ITEM_REPORT, report.getId());
+            if (written == 0) {
+                written = notificationRepository.insertIfAbsent(recipientId, type, title, content,
                         REF_ITEM_REPORT, report.getId());
+            }
+            if (written > 0) {
+                events.publishEvent(new NotificationMailEvent(recipientId, title, content,
+                        "/panel/ilanlarim/" + report.getId(), false));
             }
         } catch (RuntimeException e) {
             throw new NotificationCreationException(type, REF_ITEM_REPORT, report.getId(), e);
@@ -249,16 +264,25 @@ public class NotificationService {
 
     // --- Yardımcılar ---
 
-    private void createIfAbsent(User recipient, NotificationType type, String title, String content,
-                                String referenceType, Long referenceId) {
+    /** Talep kararını sahibine bildirir ve e-posta için duyurur. */
+    private void notifyClaimant(OwnershipClaim claim, NotificationType type, String title, String content) {
+        if (createIfAbsent(claim.getClaimant(), type, title, content, REF_OWNERSHIP_CLAIM, claim.getId())) {
+            events.publishEvent(new NotificationMailEvent(claim.getClaimant().getId(), title, content,
+                    "/panel/taleplerim/" + claim.getId(), false));
+        }
+    }
+
+    /** @return bildirim yeni oluşturulduysa {@code true}, zaten varsa {@code false} */
+    private boolean createIfAbsent(User recipient, NotificationType type, String title, String content,
+                                   String referenceType, Long referenceId) {
         if (recipient == null || recipient.getId() == null) {
-            return;
+            return false;
         }
         try {
             // DB seviyesinde tekilleştirme: kısmi unique index + ON CONFLICT DO NOTHING.
             // Eşzamanlı ikinci yazma hata fırlatmadan 0 satır etkiler; ana transaction rollback olmaz.
-            notificationRepository.insertIfAbsent(
-                    recipient.getId(), type.name(), title, content, referenceType, referenceId);
+            return notificationRepository.insertIfAbsent(
+                    recipient.getId(), type.name(), title, content, referenceType, referenceId) > 0;
         } catch (RuntimeException e) {
             // Beklenmeyen DB hataları (unique dışı) güçlü tutarlılık gereği ana işlemi geri alır.
             throw new NotificationCreationException(type.name(), referenceType, referenceId, e);

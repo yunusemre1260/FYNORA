@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bell, ClipboardList, FilePlus2, FileSearch, PackageSearch, Sparkles } from 'lucide-react';
-import { claimApi, notificationApi, reportApi } from '../services/endpoints';
+import { claimApi, notificationApi, profileApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { ClaimSummary, Page, ReportSummary } from '../types/api';
 import { badgeForClaimStatus, badgeForReportStatus, claimStatusLabel, formatDate, formatDay, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { EmptyState, ErrorBox, Spinner } from '../components/ui';
 
 export default function DashboardPage() {
   const { session } = useAuth();
   const [reports, setReports] = useState<Page<ReportSummary> | null>(null);
   const [claims, setClaims] = useState<Page<ClaimSummary> | null>(null);
+  const [unverified, setUnverified] = useState(false);
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -22,6 +24,9 @@ export default function DashboardPage() {
       .catch((e) => setError(errorMessage(e)))
       .finally(() => setLoading(false));
   }, []);
+
+  // Hatırlatma ikincil bilgidir; alınamazsa panel yine çalışır.
+  useEffect(() => { profileApi.get().then((p) => setUnverified(!p.emailVerified)).catch(() => undefined); }, []);
 
   const activeReports = reports?.content.filter((r) => r.status === 'PUBLISHED').length ?? 0;
   const pendingClaims = claims?.content.filter((c) => c.status === 'PENDING' || c.status === 'APPROVED').length ?? 0;
@@ -50,6 +55,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+      {unverified && <VerifyEmailNotice />}
       {error && <ErrorBox message={error} />}
       {loading ? <Spinner /> : (
         <>

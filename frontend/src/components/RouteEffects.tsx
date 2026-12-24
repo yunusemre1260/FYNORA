@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 
 const titles: [RegExp, string][] = [
   [/^\/$/, 'Kayıp & Buluntu'], [/^\/ilanlar$/, 'İlanlar'], [/^\/ilanlar\//, 'İlan detayı'],
-  [/^\/giris/, 'Giriş'], [/^\/kayit/, 'Kayıt'], [/^\/sifre/, 'Şifre yenileme'], [/^\/kvkk/, 'Kişisel veriler'], [/^\/yardim/, 'Yardım'],
+  [/^\/giris/, 'Giriş'], [/^\/kayit/, 'Kayıt'], [/^\/e-posta/, 'E-posta doğrulama'], [/^\/sifre/, 'Şifre yenileme'], [/^\/kvkk/, 'Kişisel veriler'], [/^\/yardim/, 'Yardım'],
   [/^\/panel$/, 'Panel'], [/^\/panel\/ilan\/yeni/, 'Yeni ilan'], [/duzenle$/, 'İlanı düzenle'], [/^\/panel\/ilanlarim/, 'İlanlarım'],
   [/^\/panel\/taleplerim/, 'Taleplerim'], [/^\/panel\/bildirimler/, 'Bildirimler'], [/^\/panel\/profil/, 'Profil'],
   [/tutanak$/, 'Teslim tutanağı'], [/afis$/, 'Afiş'], [/^\/yonetim/, 'Yönetim'],

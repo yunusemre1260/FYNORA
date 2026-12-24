@@ -39,7 +39,7 @@ devreye girer. Yerel demo bu dosyayı kullanmaz.
 | `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
 | `JWT_SECRET` | En az 32 baytlık rastgele anahtar; kodda, depoda veya sohbette paylaşılmaz |
 | `FYNORA_CORS_ORIGINS` | Canlı site adresi (ör. `https://fynora-ochre.vercel.app`), sonda `/` olmadan |
-| `BREVO_API_KEY` | Brevo API anahtarı (şifre yenileme e-postaları); boşsa özellik kapalıdır |
+| `BREVO_API_KEY` | Brevo API anahtarı (şifre yenileme ve bildirim e-postaları); boşsa özellik kapalıdır |
 | `FYNORA_MAIL_FROM` | Brevo'da doğrulanmış gönderen e-posta adresi |
 
 Brevo'da **Security → Authorized IPs** altında bilinmeyen IP engeli kapalı olmalıdır; Railway'in çıkış

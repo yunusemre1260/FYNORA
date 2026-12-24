@@ -9,6 +9,7 @@ import com.fynora.user.dto.ProfileUpdateRequest;
 import com.fynora.user.entity.User;
 import com.fynora.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,13 +25,36 @@ public class ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final CurrentUserService currentUserService;
     private final AuthRateLimiter rateLimiter;
+    private final AccountMailer accountMailer;
+    private final ApplicationEventPublisher events;
 
     public ProfileService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                          CurrentUserService currentUserService, AuthRateLimiter rateLimiter) {
+                          CurrentUserService currentUserService, AuthRateLimiter rateLimiter,
+                          AccountMailer accountMailer, ApplicationEventPublisher events) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.currentUserService = currentUserService;
         this.rateLimiter = rateLimiter;
+        this.accountMailer = accountMailer;
+        this.events = events;
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileResponse getProfile() {
+        return ProfileResponse.of(currentUserService.requireCurrentUser());
+    }
+
+    public void resendVerification() {
+        User user = currentUserService.requireCurrentUser();
+        rateLimiter.checkVerificationMail(user.getId());
+        accountMailer.requestVerification(user);
+    }
+
+    @Transactional
+    public ProfileResponse setEmailNotifications(boolean enabled) {
+        User user = currentUserService.requireCurrentUser();
+        user.setEmailNotificationsEnabled(enabled);
+        return ProfileResponse.of(userRepository.save(user));
     }
 
     @Transactional
@@ -59,5 +83,6 @@ public class ProfileService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.endExistingSessions();
         userRepository.save(user);
+        events.publishEvent(new PasswordChangedEvent(user.getId()));
     }
 }

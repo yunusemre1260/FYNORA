@@ -5,10 +5,15 @@ export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
   register: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/register', { fullName, email, password }),
   requestPasswordReset: (email: string) => post<void>('/auth/password-reset', { email }),
+  verifyEmail: (token: string) => post<void>('/auth/verify-email', { token }),
   confirmPasswordReset: (token: string, newPassword: string) => post<void>('/auth/password-reset/confirm', { token, newPassword }),
 };
+interface Profile { id: number; fullName: string; email: string; emailNotifications: boolean; emailVerified: boolean }
 export const profileApi = {
-  update: (fullName: string) => put<{ id: number; fullName: string; email: string }>('/users/me', { fullName }),
+  get: () => get<Profile>('/users/me'),
+  setEmailNotifications: (enabled: boolean) => put<Profile>('/users/me/email-notifications', { enabled }),
+  resendVerification: () => post<void>('/users/me/verification-email'),
+  update: (fullName: string) => put<Profile>('/users/me', { fullName }),
   changePassword: (currentPassword: string, newPassword: string) => put<void>('/users/me/password', { currentPassword, newPassword }),
 };
 export const statsApi = { get: () => get<AdminStats>('/admin/stats') };

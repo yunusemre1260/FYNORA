@@ -13,8 +13,9 @@ yetki yetersizliği 403 (`code=FORBIDDEN`) döner.
 | GET | `/api/health` | Herkese açık | Sağlık kontrolü |
 | POST | `/api/auth/register` | Herkese açık | Kayıt (rol alanları yok sayılır, daima `USER`) |
 | POST | `/api/auth/login` | Herkese açık | Giriş, JWT döner |
+| POST | `/api/auth/verify-email` | Herkese açık | `{token}`; e-posta sahipliğini doğrular, imzalı kod 24 saat geçerli |
 | POST | `/api/auth/password-reset` | Herkese açık | Şifre yenileme bağlantısı yollar; hesap yoksa da aynı yanıt. E-posta ayarı yoksa 503 |
-| POST | `/api/auth/password-reset/confirm` | Herkese açık | `{token, newPassword}`; kod 30 dk geçerli ve tek kullanımlık. Eski oturumlar kapanır |
+| POST | `/api/auth/password-reset/confirm` | Herkese açık | `{token, newPassword}`; kod 2 dk geçerli ve tek kullanımlık. Eski oturumlar kapanır |
 
 ## Kategoriler
 | Method | URL | Yetki | Açıklama |
@@ -128,6 +129,9 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 ## Hesap ve istatistik
 | Method | URL | Yetki | Açıklama |
 |---|---|---|---|
+| POST | `/api/users/me/verification-email` | Kimlik doğrulamalı | Doğrulama e-postasını yeniden yollar (saatte 3) |
+| GET | `/api/users/me` | Kimlik doğrulamalı | Hesap bilgileri `emailNotifications` tercihi ve `emailVerified` |
+| PUT | `/api/users/me/email-notifications` | Kimlik doğrulamalı | Bildirim e-postalarını açar/kapatır — `{enabled}` |
 | PUT | `/api/users/me` | Kimlik doğrulamalı | Kendi adını günceller — `{fullName}` |
 | PUT | `/api/users/me/password` | Kimlik doğrulamalı | Şifre değiştirir — `{currentPassword, newPassword}`; girişle aynı deneme sınırı |
 | GET | `/api/admin/stats` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Panel özet sayıları |
