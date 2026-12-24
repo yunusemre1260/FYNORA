@@ -49,7 +49,7 @@ class InstitutionServiceTest {
         when(institutionRepository.saveAndFlush(any(Institution.class))).thenAnswer(call -> call.getArgument(0));
 
         AdminInstitutionResponse response =
-                service.create(new InstitutionRequest(" Tarsus Üniversitesi ", " TARSUS ", " "));
+                service.create(new InstitutionRequest(" Tarsus Üniversitesi ", " TARSUS ", " ", " "));
 
         assertThat(response.name()).isEqualTo("Tarsus Üniversitesi");
         assertThat(response.code()).isEqualTo("tarsus");
@@ -61,7 +61,7 @@ class InstitutionServiceTest {
     void create_withExistingCode_isRejected() {
         when(institutionRepository.existsByCode("tarsus")).thenReturn(true);
 
-        assertCode(() -> service.create(new InstitutionRequest("Başka", "Tarsus", null)),
+        assertCode(() -> service.create(new InstitutionRequest("Başka", "Tarsus", null, null)),
                 ErrorCode.DUPLICATE_RESOURCE);
         verify(institutionRepository, never()).saveAndFlush(any());
     }

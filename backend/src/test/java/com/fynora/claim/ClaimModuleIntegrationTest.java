@@ -65,12 +65,15 @@ import org.springframework.transaction.annotation.Transactional;
 class ClaimModuleIntegrationTest {
 
     private static final Instant BASE = Instant.parse("2026-12-01T10:00:00Z");
-    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x01, 0x02};
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x04, 0x01, 0x02,
+            (byte) 0xFF, (byte) 0xDA, 0x00, 0x02, 0x11, (byte) 0xFF, (byte) 0xD9};
 
     @Autowired
     private ClaimService claimService;
     @Autowired
     private ClaimEvidenceService evidenceService;
+    @Autowired
+    private com.fynora.report.service.AdminStatsService statsService;
     @Autowired
     private HandoverService handoverService;
     @Autowired
@@ -337,6 +340,53 @@ class ClaimModuleIntegrationTest {
 
         authenticate(superAdmin);
         assertThat(claimService.getAdminDetail(claim.id()).id()).isEqualTo(claim.id());
+    }
+
+    @Test
+    void stats_coverOnlyManagedInstitutions_andPickupAddressIsShownAfterApproval() {
+        Institution institutionA = saveInstitution("A");
+        institutionA.setAddress("Güvenlik ofisi, 09:00-17:00");
+        Institution institutionB = saveInstitution("B");
+        User reporter = saveUser("reporter");
+        User claimant = saveUser("claimant");
+        User managerA = saveUser("managerA");
+        addMembership(managerA, institutionA, InstitutionMembership.InstitutionRole.INSTITUTION_MANAGER);
+        ItemReport handedOver = saveReport(reporter, ReportType.FOUND, ReportStatus.PUBLISHED, BASE, institutionA.getId());
+        ItemReport waiting = saveReport(reporter, ReportType.FOUND, ReportStatus.PUBLISHED, BASE, institutionA.getId());
+        saveReport(reporter, ReportType.LOST, ReportStatus.PUBLISHED, BASE, institutionA.getId());
+        saveReport(reporter, ReportType.FOUND, ReportStatus.PUBLISHED, BASE, institutionB.getId());
+        saveReport(reporter, ReportType.FOUND, ReportStatus.PUBLISHED, BASE, null);
+
+        authenticate(claimant);
+        MyClaimDetailResponse claim = claimService.create(new ClaimCreateRequest(
+                handedOver.getId(), null, "benim", "özel", List.of()));
+        assertThat(claim.pickupAddress()).isNull();
+        authenticate(managerA);
+        assertThat(statsService.stats().pendingClaims()).isEqualTo(1);
+        claimService.approve(claim.id(), null);
+        assertThat(statsService.stats().awaitingHandover()).isEqualTo(1);
+        authenticate(claimant);
+        assertThat(claimService.getMyClaim(claim.id()).pickupAddress()).isEqualTo("Güvenlik ofisi, 09:00-17:00");
+        authenticate(managerA);
+        handoverService.completeHandover(claim.id(), null);
+
+        com.fynora.report.dto.AdminStatsResponse stats = statsService.stats();
+        assertThat(stats.publishedFound()).isEqualTo(1);
+        assertThat(stats.publishedLost()).isEqualTo(1);
+        assertThat(stats.returnedItems()).isEqualTo(1);
+        assertThat(stats.returnRatePercent()).isEqualTo(50);
+        assertThat(stats.topLostCategories()).singleElement()
+                .satisfies(category -> assertThat(category.count()).isEqualTo(1));
+        assertThat(stats.longestWaiting()).singleElement()
+                .satisfies(item -> assertThat(item.reportId()).isEqualTo(waiting.getId()));
+
+        authenticate(saveUser("superadmin", User.GlobalRole.SUPER_ADMIN));
+        assertThat(statsService.stats().publishedFound()).isGreaterThanOrEqualTo(3);
+        authenticate(claimant);
+        assertThatThrownBy(() -> statsService.stats())
+                .isInstanceOf(ApiException.class)
+                .extracting(ex -> ((ApiException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.FORBIDDEN);
     }
 
     // --- Yardımcılar ---

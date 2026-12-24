@@ -123,6 +123,16 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | GET | `/api/admin/matches/{id}` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Öneri detayı (iki ilan özeti, puan dökümü, karar bilgisi) |
 | PATCH | `/api/admin/matches/{id}/dismiss` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | `PENDING` öneriyi reddeder (`REJECTED`); opsiyonel `{note}` |
 
+## Hesap ve istatistik
+| Method | URL | Yetki | Açıklama |
+|---|---|---|---|
+| PUT | `/api/users/me` | Kimlik doğrulamalı | Kendi adını günceller — `{fullName}` |
+| PUT | `/api/users/me/password` | Kimlik doğrulamalı | Şifre değiştirir — `{currentPassword, newPassword}`; girişle aynı deneme sınırı |
+| GET | `/api/admin/stats` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Panel özet sayıları |
+
+Kurum isteğindeki `address` teslim noktasıdır; yalnızca talebi onaylanan kişiye `pickupAddress` olarak döner.
+Yüklenen görsellerin EXIF/GPS/XMP verisi saklanmadan önce silinir.
+
 ## Hata kodları
 | HTTP | `code` | Durum |
 |---|---|---|
@@ -131,7 +141,7 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | 403 | `FORBIDDEN` | Kimlik doğrulanmış ama yetkisiz (başka kullanıcının ilanı, başka kurumun yöneticisi, rol yetersizliği) |
 | 404 | `RESOURCE_NOT_FOUND` | İlan/kategori/kurum/fotoğraf/dosya bulunamadı (veya yayınlanmamış ilan gizlenir) |
 | 409 | `DUPLICATE_RESOURCE` | Mükerrer kategori adı |
-| 409 | `BUSINESS_RULE_VIOLATION` | Geçersiz durum geçişi (ör. kapalı/reddedilmiş ilanı düzenleme/onaylama) |
+| 409 | `BUSINESS_RULE_VIOLATION` | Geçersiz durum geçişi (ör. kapalı ilanı düzenleme, reddedilmiş ilanı onaylama) |
 | 413 | `PAYLOAD_TOO_LARGE` | Dosya boyutu sınırı aşıldı |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata (teknik detay istemciye dönmez) |
 

@@ -5,7 +5,7 @@ import { errorMessage } from '../services/api';
 import type { AdminInstitution } from '../types/api';
 import { EmptyState, ErrorBox, Field, PageHeader, Spinner } from '../components/ui';
 
-const emptyForm = { name: '', code: '', contactEmail: '' };
+const emptyForm = { name: '', code: '', contactEmail: '', address: '' };
 
 export default function AdminInstitutionsPage() {
   const [items, setItems] = useState<AdminInstitution[] | null>(null);
@@ -27,7 +27,7 @@ export default function AdminInstitutionsPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!form.name.trim() || !form.code.trim()) { setError('Kurum adı ve kodu zorunludur.'); return; }
-    const body = { name: form.name.trim(), code: form.code.trim(), contactEmail: form.contactEmail.trim() || null };
+    const body = { name: form.name.trim(), code: form.code.trim(), contactEmail: form.contactEmail.trim() || null, address: form.address.trim() || null };
     if (await run(() => (editingId ? institutionApi.update(editingId, body) : institutionApi.create(body)))) resetForm();
   };
   const assign = async (event: FormEvent, id: number) => {
@@ -47,6 +47,7 @@ export default function AdminInstitutionsPage() {
           <Field label="Kurum adı"><input className="input" maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
           <Field label="Kısa kod (ör. tarsus)"><input className="input" maxLength={50} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
           <Field label="İletişim e-postası (isteğe bağlı)"><input className="input" type="email" maxLength={255} value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} /></Field>
+          <Field label="Teslim noktası ve saatleri (isteğe bağlı)"><textarea className="input min-h-20" maxLength={500} placeholder="Ör. Güvenlik ofisi, hafta içi 09:00-17:00" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
           <button className="btn-primary w-full" disabled={busy}>{editingId ? 'Kaydet' : 'Kurum Oluştur'}</button>
           {editingId && <button type="button" className="btn-outline w-full" onClick={resetForm}>Vazgeç</button>}
         </form>
@@ -57,10 +58,11 @@ export default function AdminInstitutionsPage() {
                 <div className="min-w-0">
                   <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><Building2 className="h-5 w-5 shrink-0 text-brand-600" />{item.name}</h2>
                   <p className="mt-1 text-xs text-ink-400">{item.code}{item.contactEmail ? ` · ${item.contactEmail}` : ''}</p>
+                  <p className="mt-1 text-xs text-ink-500">{item.address ? `Teslim noktası: ${item.address}` : 'Teslim noktası henüz yazılmadı; onaylanan kişiler nereye geleceğini göremez.'}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button className={`badge ${item.active ? 'bg-brand-100 text-brand-900' : 'bg-ink-100 text-ink-600'}`} title="Durumu değiştir" disabled={busy} onClick={() => run(() => institutionApi.setStatus(item.id, !item.active))}>{item.active ? 'Aktif' : 'Pasif'}</button>
-                  <button className="btn-outline px-3 py-1.5" disabled={busy} onClick={() => { setEditingId(item.id); setForm({ name: item.name, code: item.code, contactEmail: item.contactEmail ?? '' }); }}><Pencil className="h-3.5 w-3.5" />Düzenle</button>
+                  <button className="btn-outline px-3 py-1.5" disabled={busy} onClick={() => { setEditingId(item.id); setForm({ name: item.name, code: item.code, contactEmail: item.contactEmail ?? '', address: item.address ?? '' }); }}><Pencil className="h-3.5 w-3.5" />Düzenle</button>
                 </div>
               </div>
               <div>

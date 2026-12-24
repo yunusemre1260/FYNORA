@@ -5,10 +5,12 @@ import com.fynora.category.service.CategoryService;
 import com.fynora.claim.entity.OwnershipClaim.ClaimStatus;
 import com.fynora.claim.repository.OwnershipClaimRepository;
 import com.fynora.common.exception.ApiException;
+import com.fynora.common.text.SearchText;
 import com.fynora.institution.entity.Institution;
 import com.fynora.institution.repository.InstitutionRepository;
 import com.fynora.institution.service.InstitutionAccessService;
 import com.fynora.matching.service.MatchDispatcher;
+import com.fynora.notification.service.NotificationService;
 import com.fynora.report.dto.MyReportDetailResponse;
 import com.fynora.report.dto.PhotoResponse;
 import com.fynora.report.dto.ReportCreateRequest;
@@ -23,6 +25,8 @@ import com.fynora.report.repository.ItemReportRepository;
 import com.fynora.report.repository.ReportPhotoRepository;
 import com.fynora.security.CurrentUserService;
 import com.fynora.user.entity.User;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -47,12 +51,12 @@ import org.springframework.transaction.annotation.Transactional;
  * <pre>
  *   (oluşturma) ──şüpheli değil──▶ PUBLISHED
  *   (oluşturma) ──şüpheli──────▶ PENDING_REVIEW ──onay──▶ PUBLISHED
- *                                               └──red───▶ REJECTED
+ *                                               └──red───▶ REJECTED ──düzeltme──▶ PENDING_REVIEW
  *   PENDING_REVIEW / PUBLISHED ──kapat──▶ CLOSED
  *   PUBLISHED / CLOSED / REJECTED ──arşivle (yönetici)──▶ ARCHIVED
  * </pre>
- * {@code REJECTED}, {@code CLOSED} ve {@code ARCHIVED} durumundaki ilanlar düzenlenemez
- * (reddedilen ilan normal kullanıcı tarafından yeniden yayına alınamaz).
+ * {@code CLOSED} ve {@code ARCHIVED} durumundaki ilanlar düzenlenemez. Reddedilen ilan düzeltilebilir
+ * ama kendiliğinden yayına giremez; her zaman yeniden yönetici incelemesine düşer.
  */
 @Service
 public class ReportService {
@@ -60,6 +64,7 @@ public class ReportService {
     /** Olay tarihi için gelecek yönünde küçük saat toleransı. */
     static final Duration FUTURE_TOLERANCE = Duration.ofMinutes(5);
     static final int MAX_PAGE_SIZE = 100;
+    static final String RESUBMITTED_NOTE = "Reddedilen ilan düzeltilip yeniden gönderildi.";
     static final Set<String> SORTABLE_FIELDS =
             Set.of("id", "createdAt", "updatedAt", "incidentAt", "publishedAt", "title", "status");
 
@@ -72,6 +77,7 @@ public class ReportService {
     private final CurrentUserService currentUserService;
     private final MatchDispatcher matchDispatcher;
     private final OwnershipClaimRepository claimRepository;
+    private final NotificationService notificationService;
 
     public ReportService(ItemReportRepository reportRepository,
                          ReportPhotoRepository photoRepository,
@@ -81,7 +87,8 @@ public class ReportService {
                          ReportModerationService moderationService,
                          CurrentUserService currentUserService,
                          MatchDispatcher matchDispatcher,
-                         OwnershipClaimRepository claimRepository) {
+                         OwnershipClaimRepository claimRepository,
+                         NotificationService notificationService) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.categoryService = categoryService;
@@ -91,6 +98,7 @@ public class ReportService {
         this.currentUserService = currentUserService;
         this.matchDispatcher = matchDispatcher;
         this.claimRepository = claimRepository;
+        this.notificationService = notificationService;
     }
 
     // --- Oluşturma ---
@@ -168,6 +176,14 @@ public class ReportService {
                     report.setPublishedAt(Instant.now());
                 }
             }
+        } else if (report.getStatus() == ReportStatus.REJECTED) {
+            // Yönetici reddettiği için otomatik kurallardan geçse bile yeniden yönetici karar verir.
+            String previousNote = report.getModerationNote();
+            report.setStatus(ReportStatus.PENDING_REVIEW);
+            report.setPublishedAt(null);
+            report.setModerationNote(previousNote == null || previousNote.startsWith(RESUBMITTED_NOTE)
+                    ? RESUBMITTED_NOTE
+                    : RESUBMITTED_NOTE + " Önceki not: " + previousNote);
         }
         matchDispatcher.reportUpdated(report.getId());
         return detailOf(report);
@@ -302,6 +318,7 @@ public class ReportService {
         report.setPublishedAt(Instant.now());
         report.setModerationNote(trimToNull(note));
         matchDispatcher.reportPublished(report.getId());
+        notifyReviewed(report, user, true);
         return privateDetailOf(report);
     }
 
@@ -317,10 +334,18 @@ public class ReportService {
         report.setPublishedAt(null);
         report.setModerationNote(trimToNull(note));
         matchDispatcher.reportWithdrawn(report.getId());
+        notifyReviewed(report, user, false);
         return privateDetailOf(report);
     }
 
     // --- Yardımcılar ---
+
+    /** Kendi ilanını inceleyen yöneticiye bildirim gönderilmez. */
+    private void notifyReviewed(ItemReport report, User reviewer, boolean approved) {
+        if (!isOwner(report, reviewer)) {
+            notificationService.notifyReportReviewed(report, approved);
+        }
+    }
 
     private ItemReport findReport(Long id) {
         return reportRepository.findById(id).orElseThrow(() -> ApiException.notFound("İlan bulunamadı."));
@@ -356,7 +381,7 @@ public class ReportService {
     }
 
     private static boolean isReadOnly(ReportStatus status) {
-        return status == ReportStatus.REJECTED || status == ReportStatus.CLOSED || status == ReportStatus.ARCHIVED;
+        return status == ReportStatus.CLOSED || status == ReportStatus.ARCHIVED;
     }
 
     private static Instant validateIncidentAt(Instant incidentAt) {
@@ -454,16 +479,13 @@ public class ReportService {
                 predicates.add(cb.equal(root.get("institution").get("id"), filter.institutionId()));
             }
             if (hasText(filter.location())) {
-                predicates.add(cb.like(cb.lower(root.get("location")),
-                        "%" + escapeLike(filter.location().trim().toLowerCase()) + "%", '\\'));
+                predicates.add(contains(cb, root.get("location"), SearchText.fold(filter.location().trim())));
             }
             if (hasText(filter.brand())) {
-                predicates.add(cb.like(cb.lower(root.get("brand")),
-                        "%" + escapeLike(filter.brand().trim().toLowerCase()) + "%", '\\'));
+                predicates.add(contains(cb, root.get("brand"), SearchText.fold(filter.brand().trim())));
             }
             if (hasText(filter.color())) {
-                predicates.add(cb.like(cb.lower(root.get("color")),
-                        "%" + escapeLike(filter.color().trim().toLowerCase()) + "%", '\\'));
+                predicates.add(contains(cb, root.get("color"), SearchText.fold(filter.color().trim())));
             }
             if (filter.incidentFrom() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("incidentAt"), filter.incidentFrom()));
@@ -472,14 +494,27 @@ public class ReportService {
                 predicates.add(cb.lessThanOrEqualTo(root.get("incidentAt"), filter.incidentTo()));
             }
             if (hasText(filter.q())) {
-                String pattern = "%" + escapeLike(filter.q().trim().toLowerCase()) + "%";
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("title")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("description")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("brand")), pattern, '\\')));
+                // Her kelime ilanın herkese açık alanlarından en az birinde geçmelidir.
+                // Ayırt edici özellikler gizlidir; arama sonucuyla sızmasın diye burada aranmaz.
+                for (String word : SearchText.words(filter.q())) {
+                    predicates.add(cb.or(
+                            contains(cb, root.get("title"), word),
+                            contains(cb, root.get("description"), word),
+                            contains(cb, root.get("brand"), word),
+                            contains(cb, root.get("model"), word),
+                            contains(cb, root.get("color"), word),
+                            contains(cb, root.get("location"), word)));
+                }
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    /** Türkçe harf ve büyük/küçük harf farkı gözetmeden "içerir" koşulu; aranan metin sadeleştirilmiş gelmelidir. */
+    private static Predicate contains(CriteriaBuilder cb, Expression<String> column, String foldedText) {
+        Expression<String> foldedColumn = cb.lower(cb.function("translate", String.class, column,
+                cb.literal(SearchText.FROM), cb.literal(SearchText.TO)));
+        return cb.like(foldedColumn, "%" + escapeLike(foldedText) + "%", '\\');
     }
 
     private static boolean hasText(String value) {

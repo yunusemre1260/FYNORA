@@ -36,6 +36,23 @@ class ReportModerationServiceTest {
     }
 
     @Test
+    void personalNumbersInContent_areSuspicious() {
+        for (String leak : new String[]{"0532 123 45 67", "+90 532 123 45 67", "5321234567", "ali@tarsus.edu.tr",
+                "10000000146", "TR33 0006 1005 1978 6457 8413 26"}) {
+            assertThat(moderation.firstViolation(NORMAL_TITLE, NORMAL_DESCRIPTION + " " + leak))
+                    .as(leak).isPresent();
+        }
+    }
+
+    @Test
+    void ordinaryNumbers_areNotSuspicious() {
+        for (String text : new String[]{"12345678901", "356938035643809", "01.12.2026 saat 15:30", "iPhone 15 256 GB"}) {
+            assertThat(moderation.firstViolation(NORMAL_TITLE, NORMAL_DESCRIPTION + " " + text))
+                    .as(text).isEmpty();
+        }
+    }
+
+    @Test
     void repeatedCharacters_isSuspicious() {
         assertThat(moderation.firstViolation(NORMAL_TITLE,
                 "Cüzdan aaaaaaaaaaaaaa kütüphanede bulundu arkadaşlar.")).isPresent()

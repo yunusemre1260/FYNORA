@@ -10,6 +10,7 @@ import com.fynora.report.entity.ReportPhoto;
 import com.fynora.report.repository.ItemReportRepository;
 import com.fynora.report.repository.ReportPhotoRepository;
 import com.fynora.security.CurrentUserService;
+import com.fynora.storage.ImageMetadataCleaner;
 import com.fynora.storage.ImageTypeDetector;
 import com.fynora.storage.ImageTypeDetector.ImageType;
 import com.fynora.storage.StorageProperties;
@@ -82,7 +83,7 @@ public class ReportPhotoService {
                 .map(existing -> existing.getDisplayOrder() + 1)
                 .orElse(0);
 
-        String storageKey = storageService.store(content, type.extension());
+        String storageKey = storageService.store(withoutMetadata(content, type), type.extension());
         ReportPhoto photo = new ReportPhoto();
         photo.setItemReport(report);
         photo.setStorageKey(storageKey);
@@ -160,6 +161,15 @@ public class ReportPhotoService {
         }
     }
 
+    /** Konum gibi gizli bilgiler herkese açık fotoğrafta yayınlanmasın diye saklamadan önce silinir. */
+    private static byte[] withoutMetadata(byte[] content, ImageType type) {
+        try {
+            return ImageMetadataCleaner.clean(content, type);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("Görsel dosyası bozuk veya eksik; lütfen başka bir fotoğraf deneyin.");
+        }
+    }
+
     private static ImageType detectType(byte[] content) {
         ImageType detected = ImageTypeDetector.detect(content);
         if (detected == null) {
@@ -190,7 +200,7 @@ public class ReportPhotoService {
     }
 
     private static boolean isReadOnly(ReportStatus status) {
-        return status == ReportStatus.REJECTED || status == ReportStatus.CLOSED || status == ReportStatus.ARCHIVED;
+        return status == ReportStatus.CLOSED || status == ReportStatus.ARCHIVED;
     }
 
     /** Servis edilecek fotoğraf içeriği. */

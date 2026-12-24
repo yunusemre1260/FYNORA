@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import MyReportDetailPage from '../pages/MyReportDetailPage';
+import ProfilePage from '../pages/ProfilePage';
+import ReportFormPage from '../pages/ReportFormPage';
+import { ClaimDetailPage } from '../pages/ClaimPages';
+import { targetOf } from '../pages/NotificationsProfilePages';
+import { AuthProvider } from '../contexts/AuthContext';
+import { ToastProvider } from '../contexts/ToastContext';
+import { categoryApi, claimApi, institutionApi, profileApi, reportApi } from '../services/endpoints';
+import { clearSession, getStoredSession, storeSession } from '../services/api';
+import type { MyClaimDetail, MyReportDetail, Notification } from '../types/api';
+
+describe('account and campus features', () => {
+  afterEach(() => { cleanup(); clearSession(); vi.restoreAllMocks(); });
+
+  it('updates the name and checks new passwords before sending', async () => {
+    storeSession({ accessToken: 't', expiresAt: Date.now() + 60000, user: { id: 1, fullName: 'Ali', email: 'a@b.c', role: 'USER' } });
+    vi.spyOn(profileApi, 'update').mockResolvedValue({ id: 1, fullName: 'Ali Veli', email: 'a@b.c' });
+    const change = vi.spyOn(profileApi, 'changePassword').mockResolvedValue(undefined);
+    render(<AuthProvider><ToastProvider><ProfilePage /></ToastProvider></AuthProvider>);
+    await userEvent.type(screen.getByLabelText('Görünen ad'), ' Veli');
+    await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(getStoredSession()?.user.fullName).toBe('Ali Veli'));
+    await userEvent.type(screen.getByLabelText('Mevcut şifre'), 'EskiSifre1');
+    await userEvent.type(screen.getByLabelText(/^Yeni şifre \(/), 'YeniSifre1');
+    await userEvent.type(screen.getByLabelText('Yeni şifre tekrar'), 'YeniSifre2');
+    await userEvent.click(screen.getByRole('button', { name: 'Şifreyi Değiştir' }));
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText('Yeni şifre tekrar'), '{Backspace}1');
+    await userEvent.click(screen.getByRole('button', { name: 'Şifreyi Değiştir' }));
+    await waitFor(() => expect(change).toHaveBeenCalledWith('EskiSifre1', 'YeniSifre1'));
+  });
+
+  it('preselects the institution from a poster QR code', async () => {
+    vi.spyOn(categoryApi, 'list').mockResolvedValue([]);
+    vi.spyOn(institutionApi, 'list').mockResolvedValue([{ id: 7, name: 'Tarsus Üniversitesi' }]);
+    render(<MemoryRouter initialEntries={['/panel/ilan/yeni?type=FOUND&kurum=7']}><ReportFormPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByLabelText('Kurum')).toHaveValue('7'));
+    expect(screen.getByLabelText('İlan türü')).toHaveValue('FOUND');
+  });
+
+  it('tells an approved claimant where to collect the item', async () => {
+    vi.spyOn(claimApi, 'myDetail').mockResolvedValue({ id: 5, status: 'APPROVED', pickupAddress: 'Güvenlik ofisi', reportId: 1, reportTitle: 'Cüzdan', reportType: 'FOUND', reportStatus: 'PUBLISHED', justification: 'a', verificationDetails: 'b', evidences: [], createdAt: '', updatedAt: '' } as MyClaimDetail);
+    render(<MemoryRouter initialEntries={['/c/5']}><Routes><Route path="/c/:id" element={<ClaimDetailPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('Güvenlik ofisi')).toBeInTheDocument();
+  });
+
+  it('lets the owner fix a rejected report but not close it', async () => {
+    vi.spyOn(reportApi, 'myDetail').mockResolvedValue({ moderationNote: 'Fotoğraf uygun değil', details: { id: 8, type: 'LOST', status: 'REJECTED', title: 'Siyah cüzdan', description: 'x', categoryName: 'Çanta', location: 'Kantin', incidentAt: '2026-12-01T10:00:00Z', photos: [] } } as unknown as MyReportDetail);
+    render(<MemoryRouter initialEntries={['/i/8']}><Routes><Route path="/i/:id" element={<MyReportDetailPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'Düzelt ve yeniden gönder' })).toHaveAttribute('href', '/panel/ilanlarim/8/duzenle');
+    expect(screen.getByText('Fotoğraf uygun değil')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'İlanı Kapat' })).not.toBeInTheDocument();
+  });
+
+  it('opens notifications on the page that belongs to the reader', () => {
+    const n = (type: string, referenceType: string) => ({ type, referenceType, referenceId: 5 }) as Notification;
+    expect(targetOf(n('CLAIM_CREATED', 'OwnershipClaim'))).toBe('/yonetim/talepler/5');
+    expect(targetOf(n('CLAIM_APPROVED', 'OwnershipClaim'))).toBe('/panel/taleplerim/5');
+    expect(targetOf(n('MATCH_SUGGESTED', 'MatchSuggestion'))).toBe('/panel/ilanlarim');
+    expect(targetOf(n('SYSTEM', 'ItemReport'))).toBe('/panel/ilanlarim/5');
+  });
+});

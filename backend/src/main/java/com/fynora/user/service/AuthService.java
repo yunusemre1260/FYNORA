@@ -55,6 +55,11 @@ public class AuthService {
             throw ApiException.duplicate("Bu e-posta adresi ile kayıtlı bir kullanıcı zaten mevcut.");
         }
 
+        // BCrypt en fazla 72 bayt işler; Türkçe harfler 2 bayt tuttuğu için karakter sınırı tek başına yetmez.
+        if (request.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw ApiException.badRequest("Şifre çok uzun; daha kısa bir şifre seçin.");
+        }
+
         User user = new User();
         user.setEmail(email);
         user.setFullName(request.fullName().trim());

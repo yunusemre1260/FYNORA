@@ -12,6 +12,7 @@ import com.fynora.notification.dto.UnreadCountResponse;
 import com.fynora.notification.entity.Notification;
 import com.fynora.notification.entity.Notification.NotificationType;
 import com.fynora.notification.repository.NotificationRepository;
+import com.fynora.report.entity.ItemReport;
 import com.fynora.security.CurrentUserService;
 import com.fynora.user.entity.User;
 import com.fynora.user.entity.User.UserStatus;
@@ -46,6 +47,7 @@ public class NotificationService {
 
     static final String REF_MATCH_SUGGESTION = "MatchSuggestion";
     static final String REF_OWNERSHIP_CLAIM = "OwnershipClaim";
+    static final String REF_ITEM_REPORT = "ItemReport";
     static final int MAX_PAGE_SIZE = 100;
     static final Set<String> SORTABLE_FIELDS = Set.of("id", "createdAt", "readAt", "type", "isRead");
 
@@ -70,6 +72,13 @@ public class NotificationService {
     static final String CLAIM_CANCELLED_CONTENT = "Bir sahiplik talebi, talep sahibi tarafından iptal edildi.";
     static final String HANDOVER_TITLE = "Teslim tamamlandı";
     static final String HANDOVER_CONTENT = "Eşyanızın teslimi tamamlandı ve sahiplik süreciniz kapatıldı.";
+
+    static final String REPORT_APPROVED_TITLE = "İlanınız yayında";
+    static final String REPORT_APPROVED_CONTENT = "İlanınız incelendi ve yayına alındı. "
+            + "Olası eşleşmeleri ilan sayfanızdan takip edebilirsiniz.";
+    static final String REPORT_REJECTED_TITLE = "İlanınız yayınlanmadı";
+    static final String REPORT_REJECTED_CONTENT = "İlanınız incelendi ve yayınlanmadı. Nedenini ilan sayfanızda "
+            + "görebilir, ilanı düzeltip yeniden incelemeye gönderebilirsiniz.";
 
     private final NotificationRepository notificationRepository;
     private final InstitutionMembershipRepository membershipRepository;
@@ -173,6 +182,32 @@ public class NotificationService {
         }
         createIfAbsent(claim.getClaimant(), NotificationType.HANDOVER_COMPLETED, HANDOVER_TITLE,
                 HANDOVER_CONTENT, REF_OWNERSHIP_CLAIM, claim.getId());
+    }
+
+    /**
+     * İlan inceleme sonucu ilan sahibine bildirilir. İnceleme notu bildirime yazılmaz, ilan sayfasında görünür.
+     * Aynı ilan düzeltilip yeniden incelenebildiği için önceki sonuç bildirimi son sonuçla değiştirilir.
+     * Türler veritabanında CHECK kısıtıyla sabit olduğundan yeni tür eklenmez, {@code SYSTEM} kullanılır.
+     */
+    @Transactional
+    public void notifyReportReviewed(ItemReport report, boolean approved) {
+        if (report == null || report.getId() == null || report.getReporter() == null
+                || report.getReporter().getId() == null) {
+            return;
+        }
+        Long recipientId = report.getReporter().getId();
+        String type = NotificationType.SYSTEM.name();
+        String title = approved ? REPORT_APPROVED_TITLE : REPORT_REJECTED_TITLE;
+        String content = approved ? REPORT_APPROVED_CONTENT : REPORT_REJECTED_CONTENT;
+        try {
+            if (notificationRepository.replaceExisting(recipientId, type, title, content,
+                    REF_ITEM_REPORT, report.getId()) == 0) {
+                notificationRepository.insertIfAbsent(recipientId, type, title, content,
+                        REF_ITEM_REPORT, report.getId());
+            }
+        } catch (RuntimeException e) {
+            throw new NotificationCreationException(type, REF_ITEM_REPORT, report.getId(), e);
+        }
     }
 
     // --- Kullanıcı sorguları ---

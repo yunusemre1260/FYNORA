@@ -70,6 +70,9 @@ class ReportServiceTest {
     @Mock
     private com.fynora.claim.repository.OwnershipClaimRepository claimRepository;
 
+    @Mock
+    private com.fynora.notification.service.NotificationService notificationService;
+
     private ReportService reportService;
 
     @BeforeEach
@@ -77,7 +80,7 @@ class ReportServiceTest {
         InstitutionAccessService accessService = new InstitutionAccessService(membershipRepository);
         reportService = new ReportService(reportRepository, photoRepository, categoryService,
                 institutionRepository, accessService, new ReportModerationService(), currentUserService,
-                matchDispatcher, claimRepository);
+                matchDispatcher, claimRepository, notificationService);
         lenient().when(photoRepository.findByItemReportIdOrderByDisplayOrderAsc(anyLong())).thenReturn(List.of());
     }
 
@@ -271,9 +274,26 @@ class ReportServiceTest {
     }
 
     @Test
-    void update_onRejectedReport_isRejectedWithConflict() {
-        // Reddedilen ilan normal kullanıcı tarafından düzenlenip yeniden yayına alınamaz.
+    void update_onRejectedReport_returnsToReviewInsteadOfPublishing() {
+        // İçerik kurallara uysa bile reddedilen ilan kendiliğinden yayına giremez.
         ItemReport report = report(50L, user(7L, User.GlobalRole.USER), null, ReportStatus.REJECTED);
+        report.setModerationNote("Fotoğraf uygun değil");
+        when(currentUserService.requireCurrentUser()).thenReturn(user(7L, User.GlobalRole.USER));
+        when(reportRepository.findById(50L)).thenReturn(Optional.of(report));
+        when(categoryService.requireUsableCategory(1L)).thenReturn(category(1L, "Elektronik", null));
+
+        reportService.update(50L, updateRequest());
+
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.PENDING_REVIEW);
+        assertThat(report.getPublishedAt()).isNull();
+        assertThat(report.getModerationNote())
+                .isEqualTo(ReportService.RESUBMITTED_NOTE + " Önceki not: Fotoğraf uygun değil");
+        verify(matchDispatcher, never()).reportPublished(anyLong());
+    }
+
+    @Test
+    void update_onClosedReport_isRejectedWithConflict() {
+        ItemReport report = report(50L, user(7L, User.GlobalRole.USER), null, ReportStatus.CLOSED);
         when(currentUserService.requireCurrentUser()).thenReturn(user(7L, User.GlobalRole.USER));
         when(reportRepository.findById(50L)).thenReturn(Optional.of(report));
 
@@ -281,7 +301,7 @@ class ReportServiceTest {
                 .isInstanceOf(ApiException.class)
                 .extracting(ex -> ((ApiException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.BUSINESS_RULE_VIOLATION);
-        assertThat(report.getStatus()).isEqualTo(ReportStatus.REJECTED);
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.CLOSED);
     }
 
     @Test
@@ -590,6 +610,7 @@ class ReportServiceTest {
         reportService.approve(60L, null);
 
         verify(matchDispatcher).reportPublished(60L);
+        verify(notificationService).notifyReportReviewed(report, true);
     }
 
     @Test
@@ -602,6 +623,18 @@ class ReportServiceTest {
         reportService.reject(60L, "uygun değil");
 
         verify(matchDispatcher).reportWithdrawn(60L);
+        verify(notificationService).notifyReportReviewed(report, false);
+    }
+
+    @Test
+    void approve_ownReport_doesNotNotifyTheReviewer() {
+        ItemReport report = report(60L, user(1L, User.GlobalRole.SUPER_ADMIN), null, ReportStatus.PENDING_REVIEW);
+        when(currentUserService.requireCurrentUser()).thenReturn(user(1L, User.GlobalRole.SUPER_ADMIN));
+        when(reportRepository.findById(60L)).thenReturn(Optional.of(report));
+
+        reportService.approve(60L, null);
+
+        verify(notificationService, never()).notifyReportReviewed(any(), org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test

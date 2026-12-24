@@ -16,6 +16,7 @@ export default function ScoreBreakdown({ items }: { items: ScoreBreakdownItem[] 
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${b.available ? Math.min(100, b.score) : 0}%` }} /></div>
         </div>
       ))}
+      <p className="text-xs text-ink-400">Alt kategori veya model numarası farklıysa ya da az bilgi varsa toplam puan ayrıca düşürülür.</p>
     </div>
   );
 }

@@ -35,7 +35,9 @@ export default function MyReportDetailPage() {
   if (loading) return <Spinner />;
   if (!detail) return <div className="space-y-4"><ErrorBox message={error || 'İlan bulunamadı.'} /><Link to="/panel/ilanlarim" className="link">İlanlarıma dön</Link></div>;
   const r = detail.details;
-  const editable = r.status === 'PUBLISHED' || r.status === 'PENDING_REVIEW';
+  const closable = r.status === 'PUBLISHED' || r.status === 'PENDING_REVIEW';
+  const rejected = r.status === 'REJECTED';
+  const editable = closable || rejected;
   const close = async () => {
     if (!window.confirm('İlanı kapatmak istediğinize emin misiniz?')) return;
     setBusy(true); setError('');
@@ -56,10 +58,11 @@ export default function MyReportDetailPage() {
       <Link to="/panel/ilanlarim" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />İlanlarım</Link>
       <PageHeader eyebrow={reportTypeLabel(r.type)} title={r.title}
         action={<div className="flex flex-wrap gap-2">
-          {editable && <Link to={`/panel/ilanlarim/${r.id}/duzenle`} className="btn-outline">Düzenle</Link>}
-          {editable && <button className="btn-danger" disabled={busy} onClick={close}><XCircle className="h-4 w-4" />İlanı Kapat</button>}
+          {editable && <Link to={`/panel/ilanlarim/${r.id}/duzenle`} className="btn-outline">{rejected ? 'Düzelt ve yeniden gönder' : 'Düzenle'}</Link>}
+          {closable && <button className="btn-danger" disabled={busy} onClick={close}><XCircle className="h-4 w-4" />İlanı Kapat</button>}
         </div>} />
       {notice && <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{notice}</div>}
+      {rejected && <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Bu ilan yayınlanmadı. Aşağıdaki inceleme notuna göre düzeltip yeniden gönderebilirsiniz; yönetici tekrar inceler.</div>}
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

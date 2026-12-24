@@ -46,6 +46,26 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                        @Param("referenceType") String referenceType,
                        @Param("referenceId") Long referenceId);
 
+    /**
+     * Aynı kayda ait önceki bildirimi son durumla değiştirir ve yeniden okunmamış yapar.
+     *
+     * @return güncellenen satır sayısı (önceki bildirim yoksa 0)
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            UPDATE notifications
+            SET title = :title, content = :content, is_read = false, read_at = null,
+                created_at = now(), updated_at = now()
+            WHERE recipient_id = :recipientId AND type = :type
+              AND reference_type = :referenceType AND reference_id = :referenceId
+            """, nativeQuery = true)
+    int replaceExisting(@Param("recipientId") Long recipientId,
+                        @Param("type") String type,
+                        @Param("title") String title,
+                        @Param("content") String content,
+                        @Param("referenceType") String referenceType,
+                        @Param("referenceId") Long referenceId);
+
     /** Oturum açmış kullanıcının tüm okunmamış bildirimlerini tek sorguda okundu işaretler. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

@@ -151,6 +151,8 @@ public class InstitutionService {
         institution.setCode(code);
         String contactEmail = request.contactEmail();
         institution.setContactEmail(contactEmail == null || contactEmail.isBlank() ? null : contactEmail.trim());
+        String address = request.address();
+        institution.setAddress(address == null || address.isBlank() ? null : address.trim());
     }
 
     private static String normalizeCode(String code) {

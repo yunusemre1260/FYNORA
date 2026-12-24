@@ -37,7 +37,7 @@ try {
     if ($LASTEXITCODE -ne 0) { return }
     & git diff --cached --quiet
     if ($LASTEXITCODE -eq 1) {
-      & git commit -m 'Talep ve teslim duzeltmeleri, canli backend baglantisi'
+      & git commit -m ('Yayin ' + (Get-Date -Format 'yyyy-MM-dd HH:mm'))
       if ($LASTEXITCODE -ne 0) { return }
     }
     & git push origin main

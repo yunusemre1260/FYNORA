@@ -9,6 +9,7 @@ import com.fynora.claim.repository.OwnershipClaimRepository;
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
 import com.fynora.security.CurrentUserService;
+import com.fynora.storage.ImageMetadataCleaner;
 import com.fynora.storage.ImageTypeDetector;
 import com.fynora.storage.ImageTypeDetector.ImageType;
 import com.fynora.storage.StorageProperties;
@@ -80,7 +81,13 @@ public class ClaimEvidenceService {
         if (declared == null || !type.contentType().equals(declared.toLowerCase())) {
             throw ApiException.badRequest("Dosya türü ile içerik uyuşmuyor.");
         }
-        String storageKey = storageService.store(content, type.extension());
+        byte[] cleaned;
+        try {
+            cleaned = ImageMetadataCleaner.clean(content, type);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest("Görsel dosyası bozuk veya eksik; lütfen başka bir fotoğraf deneyin.");
+        }
+        String storageKey = storageService.store(cleaned, type.extension());
         ClaimEvidence evidence = new ClaimEvidence();
         evidence.setClaim(claim);
         evidence.setDescription(validDescription);

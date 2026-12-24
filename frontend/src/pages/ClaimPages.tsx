@@ -117,6 +117,13 @@ export function ClaimDetailPage() {
           </div>
         </div>
         <div className="space-y-4">
+          {claim.status === 'APPROVED' && (
+            <div className="card border-brand-200 bg-brand-50 p-6">
+              <h2 className="font-display text-lg font-semibold text-brand-900">Eşyanızı teslim alın</h2>
+              <p className="mt-2 whitespace-pre-line text-sm font-semibold text-brand-900">{claim.pickupAddress ?? 'Teslim noktası henüz yazılmadı. Kurumun kayıp eşya birimine başvurun.'}</p>
+              <p className="mt-2 text-sm text-brand-900">Giderken kimliğinizi yanınızda götürün. Talep numaranız: <b>#{claim.id}</b></p>
+            </div>
+          )}
           <div className="card p-6">
             <h2 className="font-display text-lg font-semibold">Süreç</h2>
             <ol className="mt-4 space-y-3 text-sm text-ink-600">

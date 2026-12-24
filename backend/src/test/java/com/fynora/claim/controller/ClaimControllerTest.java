@@ -298,7 +298,7 @@ class ClaimControllerTest {
 
     private static MyClaimDetailResponse myDetail(ClaimStatus status, OwnerHandoverResponse handover) {
         return new MyClaimDetailResponse(50L, status, 10L, "Buluntu cüzdan", ReportType.FOUND,
-                ReportStatus.PUBLISHED, 3L, "Kurum A", null, "Cüzdan bana ait", "İç dikiş kırmızı",
+                ReportStatus.PUBLISHED, 3L, "Kurum A", null, null, "Cüzdan bana ait", "İç dikiş kırmızı",
                 List.of(new ClaimEvidenceResponse(1L, "satın alma fişi", null, false, null)),
                 Instant.now(), "uygun", handover, Instant.now(), Instant.now());
     }

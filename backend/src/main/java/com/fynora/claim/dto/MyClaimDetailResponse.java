@@ -19,6 +19,8 @@ public record MyClaimDetailResponse(
         ReportStatus reportStatus,
         Long institutionId,
         String institutionName,
+        /** Onaylanan talepte eşyanın nereden alınacağı; diğer durumlarda null. */
+        String pickupAddress,
         Long matchSuggestionId,
         String justification,
         String verificationDetails,

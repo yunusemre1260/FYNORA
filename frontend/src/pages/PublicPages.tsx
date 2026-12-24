@@ -42,7 +42,7 @@ export function HomePage() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-brand-200"><Sparkles className="h-3.5 w-3.5" />Akıllı kayıp ve buluntu platformu</span>
             <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-[4.25rem]">Kaybettiğiniz eşya, <span className="text-brand-300">gerçek sahibine</span> kavuşsun.</h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA; kayıp ve buluntu ilanlarını deterministik eşleştirmeyle bir araya getirir, sahiplik doğrulamasını güvenilir kurum yönetimine emanet eder. Doğrudan iletişim yok, kontrollü süreç var.</p>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA; kayıp ve buluntu ilanlarını akıllı eşleştirmeyle bir araya getirir, sahiplik doğrulamasını güvenilir kurum yönetimine emanet eder. Doğrudan iletişim yok, kontrollü süreç var.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to={session ? '/panel/ilan/yeni?type=LOST' : '/kayit'} className="btn-brand px-5 py-3"><PackageSearch className="h-4 w-4" />Eşyamı kaybettim</Link>
               <Link to={session ? '/panel/ilan/yeni?type=FOUND' : '/kayit'} className="btn border border-white/15 bg-white/5 px-5 py-3 text-white hover:bg-white/10">Bir eşya buldum<ArrowRight className="h-4 w-4" /></Link>
@@ -81,11 +81,11 @@ export function HomePage() {
         <div className="grid gap-5 md:grid-cols-3">
           {[
             { icon: PackageSearch, step: '01', title: 'İlan oluşturun', text: 'Kayıp veya buluntu ilanınızı kategori, konum, tarih ve ayırt edici özelliklerle paylaşın. Temel doğrulamadan geçen ilanlar yayına alınır.' },
-            { icon: Sparkles, step: '02', title: 'Eşleşme önerilerini görün', text: 'Sistem karşı türdeki yayınlanmış ilanları 0–100 arası deterministik bir puanla karşılaştırır. Puan sahiplik kanıtı değildir.' },
+            { icon: Sparkles, step: '02', title: 'Eşleşme önerilerini görün', text: 'Sistem karşı türdeki yayınlanmış ilanları 0–100 arası bir puanla karşılaştırır. Puan sahiplik kanıtı değildir.' },
             { icon: ShieldCheck, step: '03', title: 'Talebinizi doğrulatın', text: 'Buluntu ilanına sahiplik talebi oluşturun, özel doğrulama bilgileri ve kanıtlar ekleyin. Kurum yöneticisi onaylarsa teslim tamamlanır.' },
           ].map((f, i) => (
             <div key={f.title} className={`card-interactive p-7 animate-rise delay-${i + 1}`}>
-              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-900 text-brand-300"><f.icon className="h-5 w-5" /></span><span className="font-display text-2xl text-ink-200">{f.step}</span></div>
+              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-900 text-brand-300"><f.icon className="h-5 w-5" /></span><span className="font-display text-2xl text-ink-400">{f.step}</span></div>
               <h3 className="mt-6 font-display text-xl font-semibold">{f.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-400">{f.text}</p>
             </div>
@@ -273,7 +273,7 @@ export function ReportDetailPage() {
             {report.type === 'FOUND' && report.status === 'PUBLISHED' && (
               <div className="rounded-2xl border border-ink-100 p-5">
                 <h3 className="font-display text-lg font-semibold">Bu eşya sizin mi?</h3>
-                {!session ? <Link to="/giris" className="btn-primary mt-4 w-full">Talep için giriş yapın</Link> : <button className="btn-brand mt-4 w-full" onClick={() => setClaimOpen((v) => !v)}>{claimOpen ? 'Formu kapat' : 'Sahiplik Talebi Oluştur'}</button>}
+                {!session ? <Link to="/giris" state={{ from: `/ilanlar/${report.id}` }} className="btn-primary mt-4 w-full">Talep için giriş yapın</Link> : <button className="btn-brand mt-4 w-full" onClick={() => setClaimOpen((v) => !v)}>{claimOpen ? 'Formu kapat' : 'Sahiplik Talebi Oluştur'}</button>}
                 {session && claimOpen && (
                   <div className="mt-4 space-y-3">
                     {claimError && <ErrorBox message={claimError} />}
@@ -323,17 +323,18 @@ export function LoginPage() {
           {errors.root && <ErrorBox message={errors.root.message ?? ''} />}
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Giriş yapılıyor...' : 'Giriş Yap'}</button>
         </form>
-        <p className="mt-6 text-center text-sm text-ink-400">Hesabınız yok mu? <Link to="/kayit" className="link">Kayıt olun</Link></p>
+        <p className="mt-6 text-center text-sm text-ink-400">Hesabınız yok mu? <Link to="/kayit" state={location.state} className="link underline">Kayıt olun</Link></p>
       </div>
     </div>
   );
 }
 
 export function RegisterPage() {
-  const { register: registerUser } = useAuth(); const navigate = useNavigate();
+  const { register: registerUser } = useAuth(); const navigate = useNavigate(); const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from ?? '/panel';
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<z.infer<typeof registerSchema>>({ resolver: zodResolver(registerSchema) });
   const submit = handleSubmit(async (values) => {
-    try { await registerUser(values.fullName, values.email, values.password); navigate('/panel', { replace: true }); }
+    try { await registerUser(values.fullName, values.email, values.password); navigate(from, { replace: true }); }
     catch (e) { setError('root', { message: errorMessage(e) }); }
   });
   return (
@@ -343,7 +344,7 @@ export function RegisterPage() {
         <div className="absolute -left-16 -bottom-16 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
         <div className="relative flex h-full flex-col justify-between">
           <div><span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-brand-200"><MapPin className="h-3.5 w-3.5" />FYNORA</span><h2 className="mt-8 font-display text-4xl font-semibold leading-tight">Bir ilanla başlayan güvenli buluşma.</h2><p className="mt-4 text-sm leading-relaxed text-ink-200/80">Kayıp veya buluntu ilanınızı paylaşın; sistem olası eşleşmeleri sizin için tarasın.</p></div>
-          <div className="space-y-3 text-sm text-ink-200/80"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Rol yükseltme istemciden mümkün değildir</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Şifreler BCrypt ile korunur</p></div>
+          <div className="space-y-3 text-sm text-ink-200/80"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />İletişim bilgileriniz ilanlarda gösterilmez</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Şifreniz okunamayacak şekilde saklanır</p></div>
         </div>
       </div>
       <div className="p-7 sm:p-10">
@@ -353,9 +354,10 @@ export function RegisterPage() {
           <Field label="E-posta" error={errors.email?.message}><input className="input" type="email" autoComplete="email" placeholder="ornek@universite.edu.tr" {...register('email')} /></Field>
           <Field label="Şifre" error={errors.password?.message}><PasswordInput register={register('password')} autoComplete="new-password" /></Field>
           {errors.root && <ErrorBox message={errors.root.message ?? ''} />}
+          <p className="text-xs leading-relaxed text-ink-500">Kişisel verilerinizin nasıl işlendiğini <Link to="/kvkk" className="link underline">aydınlatma metninde</Link> okuyabilirsiniz.</p>
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Kayıt oluşturuluyor...' : 'Kayıt Ol'}</button>
         </form>
-        <p className="mt-6 text-center text-sm text-ink-400">Zaten hesabınız var mı? <Link to="/giris" className="link">Giriş yapın</Link></p>
+        <p className="mt-6 text-center text-sm text-ink-400">Zaten hesabınız var mı? <Link to="/giris" state={location.state} className="link underline">Giriş yapın</Link></p>
       </div>
     </div>
   );

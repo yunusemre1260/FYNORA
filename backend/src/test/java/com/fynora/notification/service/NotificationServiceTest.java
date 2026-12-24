@@ -98,6 +98,28 @@ class NotificationServiceTest {
     }
 
     @Test
+    void notifyReportReviewed_insertsForReporterWithoutTheReviewNote() {
+        ItemReport report = sampleReport(11L, ReportType.LOST, sampleUser(7L));
+        report.setModerationNote("yalnızca ilan sayfasında görünen not");
+
+        notificationService.notifyReportReviewed(report, false);
+
+        verify(notificationRepository).insertIfAbsent(7L, "SYSTEM", NotificationService.REPORT_REJECTED_TITLE,
+                NotificationService.REPORT_REJECTED_CONTENT, "ItemReport", 11L);
+    }
+
+    @Test
+    void notifyReportReviewed_secondReview_replacesThePreviousResult() {
+        ItemReport report = sampleReport(11L, ReportType.LOST, sampleUser(7L));
+        when(notificationRepository.replaceExisting(7L, "SYSTEM", NotificationService.REPORT_APPROVED_TITLE,
+                NotificationService.REPORT_APPROVED_CONTENT, "ItemReport", 11L)).thenReturn(1);
+
+        notificationService.notifyReportReviewed(report, true);
+
+        verify(notificationRepository, never()).insertIfAbsent(anyLong(), any(), any(), any(), any(), anyLong());
+    }
+
+    @Test
     void duplicateEvent_isResolvedByDatabaseConflictWithoutThrowing() {
         // DB'de uk_notifications_event + ON CONFLICT DO NOTHING sayesinde ikinci yazma 0 satır etkiler.
         User claimant = sampleUser(7L);

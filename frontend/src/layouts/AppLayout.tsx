@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, Building2, ClipboardCheck, Compass, FilePlus2, FileSearch, FolderTree, LayoutDashboard,
   LogOut, Menu, MapPin, Scale, ShieldCheck, Sparkles, UserRound, X,
 } from 'lucide-react';
+import { Spinner } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { notificationApi } from '../services/endpoints';
 
@@ -19,6 +20,10 @@ export function Brand({ light = false, compact = false }: { light?: boolean; com
 }
 
 const iconProps = { className: 'h-4 w-4', strokeWidth: 2 };
+
+function SkipLink() {
+  return <a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-ink-900 focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-white">İçeriğe geç</a>;
+}
 
 export default function AppLayout() {
   const { session, logout, isSuperAdmin, canManage } = useAuth();
@@ -57,14 +62,15 @@ export default function AppLayout() {
 
   if (isAdminArea) {
     return (
-      <div className="min-h-screen bg-sand-50 lg:flex">
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-100 bg-white/90 p-5 backdrop-blur-xl lg:flex">
+      <div className="min-h-screen bg-sand-50 lg:flex print:block">
+        <SkipLink />
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-ink-100 bg-white/90 p-5 backdrop-blur-xl lg:flex print:hidden">
           <div className="flex items-center justify-between px-1"><Brand /><span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-700">Admin</span></div>
           <nav className="mt-8 flex-1 space-y-1">
-            <p className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-300">Yönetim</p>
+            <p className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-400">Yönetim</p>
             {adminLinks.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}><l.icon {...iconProps} />{l.label}</NavLink>)}
             <div className="divider my-5" />
-            <p className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-300">Platform</p>
+            <p className="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-400">Platform</p>
             <NavLink to="/ilanlar" className="nav-link"><Compass {...iconProps} />İlanlara Dön</NavLink>
             <NavLink to="/panel" className="nav-link"><UserRound {...iconProps} />Kullanıcı Paneli</NavLink>
           </nav>
@@ -75,8 +81,8 @@ export default function AppLayout() {
             <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20" onClick={() => { logout(); navigate('/'); }}><LogOut className="h-3.5 w-3.5" />Çıkış Yap</button>
           </div>
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-ink-100 bg-sand-50/85 px-4 backdrop-blur-xl sm:px-8 lg:hidden">
+        <div className="flex min-w-0 flex-1 flex-col lg:pl-64 print:pl-0">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-ink-100 bg-sand-50/85 px-4 backdrop-blur-xl sm:px-8 lg:hidden print:hidden">
             <Brand /><button className="rounded-xl border border-ink-100 bg-white p-2 text-ink-700" onClick={() => setOpen(true)} aria-label="Menüyü aç"><Menu className="h-5 w-5" /></button>
           </header>
           {open && (
@@ -89,7 +95,7 @@ export default function AppLayout() {
               </div>
             </div>
           )}
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 sm:py-9"><Outlet /></main>
+          <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 sm:py-9"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
         </div>
       </div>
     );
@@ -97,6 +103,7 @@ export default function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SkipLink />
       <header className="sticky top-0 z-40 border-b border-ink-100/80 bg-sand-50/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-7">
@@ -110,7 +117,7 @@ export default function AppLayout() {
           <div className="flex items-center gap-1.5">
             {session ? (
               <>
-                <Link to="/panel/bildirimler" className="relative rounded-xl p-2 text-ink-500 transition hover:bg-white hover:text-ink-900" aria-label="Bildirimler">
+                <Link to="/panel/bildirimler" className="relative rounded-xl p-2 text-ink-500 transition hover:bg-white hover:text-ink-900" aria-label={unread > 0 ? `Bildirimler, ${unread > 99 ? '99+' : unread} okunmamış` : 'Bildirimler'}>
                   <Bell className="h-[18px] w-[18px]" />{unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-white ring-2 ring-sand-50">{unread > 99 ? '99+' : unread}</span>}
                 </Link>
                 <Link to="/panel/profil" className="hidden items-center gap-2 rounded-xl border border-ink-100 bg-white px-2.5 py-1.5 transition hover:border-ink-200 sm:flex">
@@ -125,7 +132,7 @@ export default function AppLayout() {
                 <Link to="/kayit" className="btn-primary px-4 py-2">Kayıt Ol</Link>
               </div>
             )}
-            <button className="rounded-xl p-2 text-ink-600 hover:bg-white lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menü">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+            <button className="rounded-xl p-2 text-ink-600 hover:bg-white lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menü" aria-expanded={open}>{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           </div>
         </div>
         {open && (
@@ -139,15 +146,15 @@ export default function AppLayout() {
           </nav>
         )}
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><Outlet /></main>
+      <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       <footer className="mt-20 border-t border-ink-100 bg-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <div className="space-y-3"><Brand /><p className="max-w-xs text-sm leading-relaxed text-ink-400">Kayıp ve buluntu eşyaları güvenli sahiplik doğrulamasıyla gerçek sahiplerine ulaştıran çok kurumlu platform.</p></div>
-          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-300">Keşfet</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/ilanlar?type=LOST" className="hover:text-ink-900">Kayıp ilanları</Link><Link to="/ilanlar?type=FOUND" className="hover:text-ink-900">Buluntu ilanları</Link><Link to="/ilanlar" className="hover:text-ink-900">Tüm ilanlar</Link></div></div>
-          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-300">Hesap</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/giris" className="hover:text-ink-900">Giriş yap</Link><Link to="/kayit" className="hover:text-ink-900">Kayıt ol</Link><Link to="/panel" className="hover:text-ink-900">Kullanıcı paneli</Link></div></div>
-          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-300">Güven</p><p className="mt-3 text-sm leading-relaxed text-ink-400">Eşleşme puanı sahiplik kanıtı değildir. Sahiplik doğrulaması kurum yönetimince yapılır; kullanıcılar arasında doğrudan iletişim kurulmaz.</p></div>
+          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Keşfet</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/ilanlar?type=LOST" className="hover:text-ink-900">Kayıp ilanları</Link><Link to="/ilanlar?type=FOUND" className="hover:text-ink-900">Buluntu ilanları</Link><Link to="/ilanlar" className="hover:text-ink-900">Tüm ilanlar</Link></div></div>
+          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Hesap</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/giris" className="hover:text-ink-900">Giriş yap</Link><Link to="/kayit" className="hover:text-ink-900">Kayıt ol</Link><Link to="/panel" className="hover:text-ink-900">Kullanıcı paneli</Link></div></div>
+          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Güven</p><p className="mt-3 text-sm leading-relaxed text-ink-400">Eşleşme puanı sahiplik kanıtı değildir. Sahiplik doğrulaması kurum yönetimince yapılır; kullanıcılar arasında doğrudan iletişim kurulmaz.</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/yardim" className="hover:text-ink-900">Sık sorulan sorular</Link><Link to="/kvkk" className="hover:text-ink-900">Kişisel verilerin korunması</Link></div></div>
         </div>
-        <div className="border-t border-ink-100 py-5 text-center text-xs text-ink-300">FYNORA · Kayıp ve buluntu yönetimi</div>
+        <div className="border-t border-ink-100 py-5 text-center text-xs text-ink-400">FYNORA · Kayıp ve buluntu yönetimi</div>
       </footer>
     </div>
   );

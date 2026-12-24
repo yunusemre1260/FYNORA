@@ -1,47 +1,66 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTree, Plus, Sparkles, XCircle } from 'lucide-react';
-import { categoryApi, claimApi, matchApi, reportApi } from '../services/endpoints';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTree, Plus, Printer, Sparkles, XCircle } from 'lucide-react';
+import { categoryApi, claimApi, matchApi, reportApi, statsApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
-import type { AdminClaimDetail, AdminMatch, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminMatch, AdminStats, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
 import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, formatDate, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
 import ScoreBreakdown from '../components/ScoreBreakdown';
 import SecureImage from '../components/SecureImage';
 
 export function AdminDashboardPage() {
-  const [pending, setPending] = useState<Page<ReportSummary> | null>(null);
-  const [claims, setClaims] = useState<Page<ClaimSummary> | null>(null);
-  const [matches, setMatches] = useState<Page<AdminMatch> | null>(null);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [matches, setMatches] = useState<number | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    Promise.all([reportApi.adminPending(0, 1), claimApi.adminList({ page: 0, size: 1, status: 'PENDING' }), matchApi.adminList({ page: 0, size: 1, status: 'PENDING' })])
-      .then(([p, c, m]) => { setPending(p); setClaims(c); setMatches(m); }).catch((e) => setError(errorMessage(e)));
+    Promise.all([statsApi.get(), matchApi.adminList({ page: 0, size: 1, status: 'PENDING' })])
+      .then(([s, m]) => { setStats(s); setMatches(m.totalElements); }).catch((e) => setError(errorMessage(e)));
   }, []);
   const cards = [
-    { to: '/yonetim/ilanlar', label: 'İncelemede bekleyen ilan', value: pending?.totalElements, hint: 'Moderasyon kuyruğu' },
-    { to: '/yonetim/talepler?status=PENDING', label: 'Bekleyen sahiplik talebi', value: claims?.totalElements, hint: 'Talep inceleme' },
-    { to: '/yonetim/eslesmeler?status=PENDING', label: 'Bekleyen eşleşme önerisi', value: matches?.totalElements, hint: 'Eşleşme yönetimi' },
+    { to: '/yonetim/ilanlar', label: 'İnceleme bekleyen ilan', value: stats?.pendingReview, hint: 'Moderasyona git' },
+    { to: '/yonetim/talepler?status=PENDING', label: 'Karar bekleyen talep', value: stats?.pendingClaims, hint: 'Talepleri incele' },
+    { to: '/yonetim/talepler?status=APPROVED', label: 'Teslim bekleyen eşya', value: stats?.awaitingHandover, hint: 'Teslimleri tamamla' },
+    { to: '/yonetim/eslesmeler?status=PENDING', label: 'Açık eşleşme önerisi', value: matches, hint: 'Eşleşmelere bak' },
   ];
+  const largest = Math.max(1, ...(stats?.topLostCategories ?? []).map((c) => c.count));
   return (
     <div className="animate-rise">
-      <PageHeader eyebrow="Yönetim Paneli" title="Kurum yönetimi" description="Yalnızca yönetici yetkisiyle erişilebilen moderasyon, sahiplik ve eşleşme işlemleri." />
-      {error && <ErrorBox message={error} />}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <PageHeader eyebrow="Yönetim Paneli" title="Kurum yönetimi" description="Bekleyen işler ve genel durum. Kurum yöneticileri yalnızca kendi kurumlarını görür."
+        action={<Link to="/yonetim/afis" className="btn-outline"><Printer className="h-4 w-4" />QR Afiş</Link>} />
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c) => (
           <Link key={c.to} to={c.to} className="card p-6 hover:border-brand-300">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-400">{c.label}</p>
+            <p className="text-sm font-semibold text-ink-600">{c.label}</p>
             <p className="mt-3 font-display text-4xl font-semibold">{c.value ?? '—'}</p>
-            <p className="mt-1 text-xs text-brand-700">{c.hint}</p>
+            <p className="mt-1 text-xs font-semibold text-brand-700">{c.hint}</p>
           </Link>
         ))}
       </div>
-      <div className="card mt-6 p-6 text-sm leading-relaxed text-ink-600">
-        <h2 className="font-display text-xl font-semibold text-ink-900">Kapsam notu</h2>
-        <p className="mt-2">Kurum yöneticileri yalnızca kendi kurumlarına ait kayıtları görür ve yönetir. Süper yönetici tüm kurumların kayıtlarına erişir.</p>
-      </div>
+      {stats && (
+        <>
+          <dl className="card mt-6 grid gap-5 p-6 sm:grid-cols-4">
+            {[['Yayındaki kayıp ilanı', stats.publishedLost], ['Yayındaki buluntu ilanı', stats.publishedFound], ['Sahibine teslim edilen', stats.returnedItems], ['Teslim oranı', stats.returnRatePercent == null ? '—' : `%${stats.returnRatePercent}`]].map(([k, v]) => <div key={k}><dt className="text-xs text-ink-500">{k}</dt><dd className="mt-1 text-2xl font-semibold">{v}</dd></div>)}
+          </dl>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <section className="card p-6">
+              <h2 className="font-display text-xl font-semibold">En uzun bekleyen buluntular</h2>
+              {stats.longestWaiting.length === 0 ? <p className="mt-3 text-sm text-ink-500">Bekleyen buluntu yok.</p> : <ul className="mt-3 divide-y divide-ink-100">{stats.longestWaiting.map((w) => <li key={w.reportId}><Link to={`/yonetim/ilanlar/${w.reportId}`} className="flex items-center justify-between gap-3 py-3 hover:text-brand-700"><span className="min-w-0"><span className="block truncate text-sm font-semibold">{w.title}</span><span className="block truncate text-xs text-ink-500">{w.location}</span></span><span className="shrink-0 text-sm font-semibold">{daysSince(w.publishedAt)} gün</span></Link></li>)}</ul>}
+            </section>
+            <section className="card p-6">
+              <h2 className="font-display text-xl font-semibold">En çok kaybedilenler</h2>
+              {stats.topLostCategories.length === 0 ? <p className="mt-3 text-sm text-ink-500">Henüz kayıp ilanı yok.</p> : <ul className="mt-4 space-y-3">{stats.topLostCategories.map((c) => <li key={c.name}><div className="flex justify-between text-sm"><span>{c.name}</span><b>{c.count}</b></div><div className="mt-1 h-2 rounded-full bg-ink-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${(c.count / largest) * 100}%` }} /></div></li>)}</ul>}
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+function daysSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
 }
 
 export function AdminPendingReportsPage() {
@@ -119,7 +138,9 @@ export function AdminReportDetailPage() {
 }
 
 export function AdminClaimsPage() {
-  const [status, setStatus] = useState('');
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
+  const setStatus = (value: string) => setParams(value ? { status: value } : {}, { replace: true });
   const [page, setPage] = useState(0);
   const [data, setData] = useState<Page<ClaimSummary & { claimantFullName: string }> | null>(null);
   const [error, setError] = useState('');
@@ -131,7 +152,7 @@ export function AdminClaimsPage() {
   return (
     <div className="animate-rise">
       <PageHeader eyebrow="Sahiplik Yönetimi" title="Sahiplik talepleri" description="Talepleri inceleyin, onaylayın/reddedin ve onaylanan teslimleri tamamlayın." />
-      <div className="card mb-4 p-4"><select className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Bekliyor</option><option value="APPROVED">Onaylandı</option><option value="COMPLETED">Tamamlandı</option><option value="REJECTED">Reddedildi</option><option value="CANCELLED">İptal edildi</option></select></div>
+      <div className="card mb-4 p-4"><select aria-label="Duruma göre filtrele" className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Bekliyor</option><option value="APPROVED">Onaylandı</option><option value="COMPLETED">Tamamlandı</option><option value="REJECTED">Reddedildi</option><option value="CANCELLED">İptal edildi</option></select></div>
       {error && <ErrorBox message={error} />}
       {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Talep bulunamadı" /> : (
         <div className="space-y-3">
@@ -208,6 +229,7 @@ export function AdminClaimDetailPage() {
               <button className="btn-danger" disabled={busy} onClick={() => act('reject')}><XCircle className="h-4 w-4" />Reddet</button>
             </div>
           )}
+          {(claim.status === 'APPROVED' || claim.status === 'COMPLETED') && <Link to={`/yonetim/talepler/${claim.id}/tutanak`} className="btn-outline w-full"><Printer className="h-4 w-4" />Teslim Tutanağı</Link>}
           {claim.status === 'APPROVED' && (
             <div className="space-y-2">
               <button className="btn-primary w-full" disabled={busy} onClick={() => act('handover')}><CheckCircle2 className="h-4 w-4" />Teslimi Tamamla</button>
@@ -222,7 +244,9 @@ export function AdminClaimDetailPage() {
 }
 
 export function AdminMatchesPage() {
-  const [status, setStatus] = useState('');
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
+  const setStatus = (value: string) => setParams(value ? { status: value } : {}, { replace: true });
   const [page, setPage] = useState(0);
   const [data, setData] = useState<Page<AdminMatch> | null>(null);
   const [error, setError] = useState('');
@@ -234,7 +258,7 @@ export function AdminMatchesPage() {
   return (
     <div className="animate-rise">
       <PageHeader eyebrow="Eşleşme Yönetimi" title="Eşleşme önerileri" description="Önerileri inceleyin ve uygun olmayanları reddedin. Puan sahiplik kanıtı değildir." />
-      <div className="card mb-4 p-4"><select className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Öneri</option><option value="ACCEPTED">Kabul edildi</option><option value="REJECTED">Reddedildi</option><option value="EXPIRED">Süresi doldu</option></select></div>
+      <div className="card mb-4 p-4"><select aria-label="Duruma göre filtrele" className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}><option value="">Tüm durumlar</option><option value="PENDING">Öneri</option><option value="ACCEPTED">Kabul edildi</option><option value="REJECTED">Reddedildi</option><option value="EXPIRED">Süresi doldu</option></select></div>
       {error && <ErrorBox message={error} />}
       {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Eşleşme bulunamadı" /> : (
         <div className="space-y-3">

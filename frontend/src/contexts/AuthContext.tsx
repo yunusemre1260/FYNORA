@@ -7,6 +7,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  updateName: (fullName: string) => void;
   isSuperAdmin: boolean;
   /** Yönetim paneline girebilir mi (süper yönetici veya kurum yöneticisi). */
   canManage: boolean;
@@ -46,7 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const logout = useCallback(() => { clearSession(); setSession(null); }, []);
 
-  const value = useMemo(() => ({ session, login, register, logout, isSuperAdmin: session?.user.role === 'SUPER_ADMIN', canManage: session?.user.role === 'SUPER_ADMIN' || session?.user.institutionManager === true }), [session, login, register, logout]);
+  const updateName = useCallback((fullName: string) => {
+    const current = getStoredSession();
+    if (!current) return;
+    const next = { ...current, user: { ...current.user, fullName } };
+    storeSession(next); setSession(next);
+  }, []);
+
+  const value = useMemo(() => ({ session, login, register, logout, updateName, isSuperAdmin: session?.user.role === 'SUPER_ADMIN', canManage: session?.user.role === 'SUPER_ADMIN' || session?.user.institutionManager === true }), [session, login, register, logout, updateName]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

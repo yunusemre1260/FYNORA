@@ -30,7 +30,12 @@ export default function ReportFormPage() {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => { if (!editing) institutionApi.list().then(setInstitutions).catch((e) => setError(errorMessage(e))); }, [editing]);
+  useEffect(() => { if (!editing) institutionApi.list().then((list) => {
+    setInstitutions(list);
+    // Afişteki QR kod kurumu adreste taşır.
+    const preset = list.find((i) => String(i.id) === params.get('kurum'));
+    if (preset) setForm((f) => ({ ...f, institutionId: f.institutionId ?? preset.id }));
+  }).catch((e) => setError(errorMessage(e))); }, [editing, params]);
   useEffect(() => { categoryApi.list().then(setCategories).catch((e) => setError(errorMessage(e))); }, []);
   useEffect(() => {
     if (!id) return;
@@ -121,7 +126,7 @@ export default function ReportFormPage() {
           <textarea className="input min-h-32" maxLength={5000} value={form.description} onChange={(e) => update({ description: e.target.value })} />
           {descriptionLength < MIN_DESCRIPTION
             ? <span className="mt-1 block text-xs text-amber-700">En az {MIN_DESCRIPTION} karakter yazın ({descriptionLength}/{MIN_DESCRIPTION}); daha kısa açıklamalar yönetici incelemesine düşer.</span>
-            : <span className="mt-1 block text-xs text-ink-400">Açıklama herkese görünür. Yalnızca gerçek sahibinin bilebileceği ayrıntıları buraya değil, aşağıdaki gizli alana yazın.</span>}
+            : <span className="mt-1 block text-xs text-ink-400">Açıklama herkese görünür; telefon, e-posta ve kimlik numarası yazmayın. Yalnızca gerçek sahibinin bilebileceği ayrıntıları buraya değil, aşağıdaki gizli alana yazın.</span>}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Kategori" error={fieldErrors.categoryId}>
@@ -160,7 +165,7 @@ export default function ReportFormPage() {
         {!editing && (
           <Field label="Fotoğraflar (JPEG/PNG/WEBP, en fazla 5MB)">
             <input className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
-            <span className="mt-1 block text-xs text-ink-400">Yayımlanan ilanın fotoğrafları herkese görünür. Gizli tutmak istediğiniz ayrıntıyı veya kişisel bilgileri göstermeyin.</span>
+            <span className="mt-1 block text-xs text-ink-400">Yayımlanan ilanın fotoğrafları herkese görünür. Kimlik veya kart fotoğrafında ad, numara ve yüzü kapatın. Gizli tutmak istediğiniz ayrıntıyı veya kişisel bilgileri göstermeyin.</span>
           </Field>
         )}
         <div className="flex flex-wrap gap-3">

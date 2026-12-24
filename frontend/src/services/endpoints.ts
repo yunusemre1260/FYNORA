@@ -1,10 +1,15 @@
 import { buildParams, del, get, patch, post, put } from './api';
-import type { AdminClaimDetail, AdminInstitution, AdminMatch, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
   register: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/register', { fullName, email, password }),
 };
+export const profileApi = {
+  update: (fullName: string) => put<{ id: number; fullName: string; email: string }>('/users/me', { fullName }),
+  changePassword: (currentPassword: string, newPassword: string) => put<void>('/users/me/password', { currentPassword, newPassword }),
+};
+export const statsApi = { get: () => get<AdminStats>('/admin/stats') };
 export const categoryApi = {
   list: () => get<Category[]>('/categories'),
   adminList: () => get<Category[]>('/admin/categories'),
@@ -15,8 +20,8 @@ export const categoryApi = {
 export const institutionApi = {
   list: () => get<InstitutionOption[]>('/institutions'),
   adminList: () => get<AdminInstitution[]>('/admin/institutions'),
-  create: (body: { name: string; code: string; contactEmail?: string | null }) => post<AdminInstitution>('/admin/institutions', body),
-  update: (id: number, body: { name: string; code: string; contactEmail?: string | null }) => put<AdminInstitution>(`/admin/institutions/${id}`, body),
+  create: (body: { name: string; code: string; contactEmail?: string | null; address?: string | null }) => post<AdminInstitution>('/admin/institutions', body),
+  update: (id: number, body: { name: string; code: string; contactEmail?: string | null; address?: string | null }) => put<AdminInstitution>(`/admin/institutions/${id}`, body),
   setStatus: (id: number, active: boolean) => patch<AdminInstitution>(`/admin/institutions/${id}/status`, { active }),
   assignManager: (id: number, email: string) => post<AdminInstitution>(`/admin/institutions/${id}/managers`, { email }),
   removeManager: (id: number, userId: number) => del<AdminInstitution>(`/admin/institutions/${id}/managers/${userId}`),

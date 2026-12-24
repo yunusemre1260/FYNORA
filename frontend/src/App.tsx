@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
@@ -9,18 +10,32 @@ import ReportFormPage from './pages/ReportFormPage';
 import MyReportsPage from './pages/MyReportsPage';
 import MyReportDetailPage from './pages/MyReportDetailPage';
 import { ClaimDetailPage, ClaimsPage } from './pages/ClaimPages';
-import { NotificationsPage, ProfilePage } from './pages/NotificationsProfilePages';
-import {
-  AdminCategoriesPage, AdminClaimDetailPage, AdminClaimsPage, AdminDashboardPage,
-  AdminMatchDetailPage, AdminMatchesPage, AdminPendingReportsPage, AdminReportDetailPage,
-} from './pages/AdminPages';
-import AdminInstitutionsPage from './pages/AdminInstitutionsPage';
+import { NotificationsPage } from './pages/NotificationsProfilePages';
+import ProfilePage from './pages/ProfilePage';
+import { HelpPage, PrivacyPage } from './pages/InfoPages';
+import ErrorBoundary from './components/ErrorBoundary';
+import RouteEffects from './components/RouteEffects';
+
+// Yönetim ekranları ayrı dosyada tutulur; normal ziyaretçi bunları indirmez.
+const AdminCategoriesPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminCategoriesPage })));
+const AdminClaimDetailPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminClaimDetailPage })));
+const AdminClaimsPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminClaimsPage })));
+const AdminDashboardPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminMatchDetailPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminMatchDetailPage })));
+const AdminMatchesPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminMatchesPage })));
+const AdminPendingReportsPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminPendingReportsPage })));
+const AdminReportDetailPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminReportDetailPage })));
+const AdminInstitutionsPage = lazy(() => import('./pages/AdminInstitutionsPage'));
+const HandoverSlipPage = lazy(() => import('./pages/PrintPages').then((m) => ({ default: m.HandoverSlipPage })));
+const PosterPage = lazy(() => import('./pages/PrintPages').then((m) => ({ default: m.PosterPage })));
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <ToastProvider>
       <BrowserRouter>
+        <RouteEffects />
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<HomePage />} />
@@ -28,6 +43,8 @@ export default function App() {
             <Route path="ilanlar/:id" element={<ReportDetailPage />} />
             <Route path="giris" element={<LoginPage />} />
             <Route path="kayit" element={<RegisterPage />} />
+            <Route path="kvkk" element={<PrivacyPage />} />
+            <Route path="yardim" element={<HelpPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="panel" element={<DashboardPage />} />
               <Route path="panel/ilan/yeni" element={<ReportFormPage />} />
@@ -45,6 +62,8 @@ export default function App() {
               <Route path="yonetim/ilanlar/:id" element={<AdminReportDetailPage />} />
               <Route path="yonetim/talepler" element={<AdminClaimsPage />} />
               <Route path="yonetim/talepler/:id" element={<AdminClaimDetailPage />} />
+              <Route path="yonetim/talepler/:id/tutanak" element={<HandoverSlipPage />} />
+              <Route path="yonetim/afis" element={<PosterPage />} />
               <Route path="yonetim/eslesmeler" element={<AdminMatchesPage />} />
               <Route path="yonetim/eslesmeler/:id" element={<AdminMatchDetailPage />} />
             </Route>
@@ -58,5 +77,6 @@ export default function App() {
       </BrowserRouter>
       </ToastProvider>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }

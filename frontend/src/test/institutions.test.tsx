@@ -16,7 +16,7 @@ describe('institution management', () => {
     await userEvent.type(screen.getByLabelText('Kurum adı'), 'Tarsus Üniversitesi');
     await userEvent.type(screen.getByLabelText('Kısa kod (ör. tarsus)'), 'tarsus');
     await userEvent.click(screen.getByRole('button', { name: 'Kurum Oluştur' }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Tarsus Üniversitesi', code: 'tarsus', contactEmail: null }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Tarsus Üniversitesi', code: 'tarsus', contactEmail: null, address: null }));
   });
 
   it('assigns a manager by e-mail', async () => {

@@ -18,5 +18,9 @@ public record InstitutionRequest(
 
         @Email(message = "Geçerli bir iletişim e-postası giriniz.")
         @Size(max = 255, message = "İletişim e-postası en fazla 255 karakter olabilir.")
-        String contactEmail) {
+        String contactEmail,
+
+        /** Eşyaların teslim alındığı yer ve saatler; yalnızca talebi onaylanan kişiye gösterilir. */
+        @Size(max = 500, message = "Teslim noktası en fazla 500 karakter olabilir.")
+        String address) {
 }

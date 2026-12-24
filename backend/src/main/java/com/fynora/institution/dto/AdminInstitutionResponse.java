@@ -9,6 +9,7 @@ public record AdminInstitutionResponse(
         String name,
         String code,
         String contactEmail,
+        String address,
         boolean active,
         List<InstitutionManagerResponse> managers) {
 
@@ -18,6 +19,7 @@ public record AdminInstitutionResponse(
                 institution.getName(),
                 institution.getCode(),
                 institution.getContactEmail(),
+                institution.getAddress(),
                 institution.getStatus() == Institution.InstitutionStatus.ACTIVE,
                 managers);
     }

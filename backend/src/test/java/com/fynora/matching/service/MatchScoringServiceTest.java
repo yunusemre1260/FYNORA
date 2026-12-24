@@ -148,6 +148,54 @@ class MatchScoringServiceTest {
     }
 
     @Test
+    void differentSubCategories_doNotReachSuggestionThreshold() {
+        // Aynı ana kategori, marka, renk, yer ve zaman; ama biri telefon diğeri bilgisayar.
+        ItemReport lost = withSubCategory(sparsePhone(ReportType.LOST), 2L);
+        ItemReport found = withSubCategory(sparsePhone(ReportType.FOUND), 3L);
+
+        MatchScore score = scoring.evaluate(lost, found, catalog);
+
+        assertThat(breakdownScore(score, Criterion.CATEGORY)).isEqualTo(40.0);
+        assertThat(score.totalScore()).isLessThan(properties.minScore());
+    }
+
+    @Test
+    void sameSubCategory_scoresFull_andMissingSubCategoryScores80() {
+        ItemReport lost = withSubCategory(sparsePhone(ReportType.LOST), 2L);
+        ItemReport found = withSubCategory(sparsePhone(ReportType.FOUND), 2L);
+        assertThat(breakdownScore(scoring.evaluate(lost, found, catalog), Criterion.CATEGORY)).isEqualTo(100.0);
+
+        found.setSubCategory(null);
+        MatchScore score = scoring.evaluate(lost, found, catalog);
+        assertThat(breakdownScore(score, Criterion.CATEGORY)).isEqualTo(80.0);
+        assertThat(score.totalScore()).isGreaterThan(properties.minScore());
+    }
+
+    @Test
+    void differentModelNumber_isConflict_butNameVersusSerialCodeIsNot() {
+        assertThat(MatchScoringService.scoreModel("iphone 13", "iphone 14")).isZero();
+        assertThat(MatchScoringService.scoreModel("iphone 13 pro max", "iphone 14 pro max")).isZero();
+        assertThat(MatchScoringService.scoreModel("watch 7", "watch 8")).isZero();
+        assertThat(MatchScoringService.scoreModel("iphone 13", "iphone 13 pro")).isEqualTo(70.0);
+        assertThat(MatchScoringService.isModelConflict("galaxy s21", "galaxy s24")).isTrue();
+        assertThat(MatchScoringService.isModelConflict("galaxy s21", "sm-g991b")).isFalse();
+
+        ItemReport lost = sparsePhone(ReportType.LOST);
+        lost.setModel("iPhone 13");
+        ItemReport found = sparsePhone(ReportType.FOUND);
+        found.setModel("iPhone 14");
+        assertThat(scoring.evaluate(lost, found, catalog).totalScore()).isLessThan(properties.minScore());
+    }
+
+    @Test
+    void singleSharedWord_isNotEnoughForBrandOrColor() {
+        assertThat(MatchScoringService.scoreBrand("mavi jeans istanbul", "mavi kalem kutusu")).isZero();
+        assertThat(MatchScoringService.scoreBrand("the north face", "north face tr")).isEqualTo(60.0);
+        assertThat(MatchScoringService.scoreColor("siyah beyaz kirmizi", "siyah yesil mor")).isZero();
+        assertThat(MatchScoringService.scoreColor("siyah gri", "siyah")).isEqualTo(70.0);
+    }
+
+    @Test
     void brandMismatch_scoresZero() {
         ItemReport lost = baseReport(ReportType.LOST, 2L, BASE);
         ItemReport found = baseReport(ReportType.FOUND, 2L, BASE.plus(Duration.ofHours(1)));
@@ -341,6 +389,22 @@ class MatchScoringServiceTest {
                 .findFirst()
                 .orElseThrow()
                 .score();
+    }
+
+    private static ItemReport sparsePhone(ReportType type) {
+        ItemReport report = baseReport(type, 1L, type == ReportType.LOST ? BASE : BASE.plus(Duration.ofHours(1)));
+        report.setModel(null);
+        report.setDistinguishingFeatures(null);
+        report.setTitle(type == ReportType.LOST ? "Telefonumu kaybettim" : "Bir eşya bulundu");
+        report.setDescription(type == ReportType.LOST ? "Akşam üzeri unuttum" : "Danışmaya bırakıldı");
+        return report;
+    }
+
+    private static ItemReport withSubCategory(ItemReport report, Long id) {
+        Category subCategory = new Category();
+        ReflectionTestUtils.setField(subCategory, "id", id);
+        report.setSubCategory(subCategory);
+        return report;
     }
 
     private static ItemReport baseReport(ReportType type, Long categoryId, Instant incidentAt) {

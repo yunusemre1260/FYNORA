@@ -10,6 +10,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -37,6 +38,11 @@ public class MatchScoringService {
     static final double FULL_COVERAGE_WEIGHT = 60.0;
     /** İsteğe bağlı hiçbir ayırt edici alan yoksa gereken en düşük başlık+açıklama benzerliği. */
     static final double MIN_TEXT_SCORE_FOR_SPARSE_EVIDENCE = 60.0;
+
+    /** İki taraf da farklı alt kategori seçtiyse (ör. telefon / şarj cihazı) toplam puanın çarpanı. */
+    static final double SIBLING_CATEGORY_FACTOR = 0.8;
+    /** Aynı ürün ailesinin farklı modeli ise (ör. iPhone 13 / iPhone 14) toplam puanın çarpanı. */
+    static final double MODEL_CONFLICT_FACTOR = 0.75;
 
     private static final Locale TURKISH = Locale.forLanguageTag("tr-TR");
     private static final Duration NEGATIVE_TOLERANCE = Duration.ofHours(1);
@@ -139,7 +145,7 @@ public class MatchScoringService {
         List<CriterionResult> breakdown = new ArrayList<>(Criterion.values().length);
 
         // 1) Kategori (her zaman erişilebilir; kapı niteliğinde)
-        CategoryEvaluation categoryEvaluation = evaluateCategory(categoryId(lost), categoryId(found), catalog);
+        CategoryEvaluation categoryEvaluation = evaluateCategory(categoryId(lost, catalog), categoryId(found, catalog), catalog);
         breakdown.add(new CriterionResult(Criterion.CATEGORY, Criterion.CATEGORY.weight(),
                 categoryEvaluation.score(), true));
 
@@ -212,7 +218,10 @@ public class MatchScoringService {
         }
         double normalized = availableWeight > 0 ? weightedSum / availableWeight : 0.0;
         double coverageFactor = Math.min(1.0, availableWeight / FULL_COVERAGE_WEIGHT);
-        double total = clamp(normalized * coverageFactor);
+        // Bu iki fark, diğer alanların uyumuyla kapanmasın diye toplam puanı doğrudan düşürür.
+        double conflictFactor = (categoryEvaluation.sibling() ? SIBLING_CATEGORY_FACTOR : 1.0)
+                * (modelAvailable && isModelConflict(lostModel, foundModel) ? MODEL_CONFLICT_FACTOR : 1.0);
+        double total = clamp(normalized * coverageFactor * conflictFactor);
 
         String reason = null;
         if (!categoryEvaluation.eligible()) {
@@ -229,10 +238,18 @@ public class MatchScoringService {
 
     // --- Kategori ---
 
-    private record CategoryEvaluation(boolean eligible, double score) {
+    private record CategoryEvaluation(boolean eligible, double score, boolean sibling) {
+
+        CategoryEvaluation(boolean eligible, double score) {
+            this(eligible, score, false);
+        }
     }
 
-    private static Long categoryId(ItemReport report) {
+    /** İlanın en ayrıntılı kategorisi: alt kategori seçildiyse o, seçilmediyse ana kategori. */
+    private static Long categoryId(ItemReport report, CategoryCatalog catalog) {
+        if (report.getSubCategory() != null && catalog.node(report.getSubCategory().getId()) != null) {
+            return report.getSubCategory().getId();
+        }
         return report.getCategory() != null ? report.getCategory().getId() : null;
     }
 
@@ -256,7 +273,7 @@ public class MatchScoringService {
         Long foundRootId = catalog.rootId(foundCategoryId);
         if (Objects.equals(lostRootId, foundRootId)) {
             // Aynı kök kategori altında farklı dallar: zayıf uyum.
-            return new CategoryEvaluation(true, 40.0);
+            return new CategoryEvaluation(true, 40.0, true);
         }
         if (isOther(catalog.node(lostRootId)) || isOther(catalog.node(foundRootId))) {
             // "Diğer" kategorisi belirsizdir; diskalifiye etmez, orta puan verir.
@@ -279,7 +296,7 @@ public class MatchScoringService {
         if (Math.min(a.length(), b.length()) >= 3 && (a.contains(b) || b.contains(a))) {
             return 70.0;
         }
-        return diceScore(tokenize(a), tokenize(b)) >= 0.5 ? 60.0 : 0.0;
+        return diceScore(tokenize(a), tokenize(b)) >= 50.0 ? 60.0 : 0.0;
     }
 
     static double scoreColor(String a, String b) {
@@ -291,20 +308,50 @@ public class MatchScoringService {
         if (left.equals(right)) {
             return 100.0;
         }
-        return diceScore(left, right) >= 0.5 ? 70.0 : 0.0;
+        return diceScore(left, right) >= 50.0 ? 70.0 : 0.0;
     }
 
     static double scoreModel(String a, String b) {
         if (a.equals(b)) {
             return 100.0;
         }
-        if (diceScore(tokenize(a), tokenize(b)) >= 0.6) {
+        if (isModelConflict(a, b)) {
+            return 0.0;
+        }
+        if (diceScore(tokenize(a), tokenize(b)) >= 60.0) {
             return 70.0;
         }
         if (Math.min(a.length(), b.length()) >= 3 && (a.contains(b) || b.contains(a))) {
             return 50.0;
         }
         return 0.0;
+    }
+
+    /**
+     * Ortak adı olan ama numarası farklı modeller: "iphone 13" / "iphone 14", "galaxy s21" / "galaxy s24".
+     * Ortak kelime yoksa çelişki sayılmaz; biri ürün adını, diğeri seri kodunu yazmış olabilir.
+     */
+    static boolean isModelConflict(String a, String b) {
+        Set<String> leftNumbers = new HashSet<>();
+        Set<String> leftWords = new HashSet<>();
+        splitModelTokens(a, leftNumbers, leftWords);
+        Set<String> rightNumbers = new HashSet<>();
+        Set<String> rightWords = new HashSet<>();
+        splitModelTokens(b, rightNumbers, rightWords);
+        return !leftNumbers.isEmpty() && !rightNumbers.isEmpty()
+                && Collections.disjoint(leftNumbers, rightNumbers)
+                && !Collections.disjoint(leftWords, rightWords);
+    }
+
+    /** Tek haneli model numaraları da (ör. "watch 7") ayırt edicidir; bu yüzden {@code tokenize} kullanılmaz. */
+    private static void splitModelTokens(String normalizedModel, Set<String> numbers, Set<String> words) {
+        for (String token : normalizedModel.split("[^\\p{L}\\p{N}]+")) {
+            if (token.chars().anyMatch(Character::isDigit)) {
+                numbers.add(token);
+            } else if (token.length() >= 2) {
+                words.add(token);
+            }
+        }
     }
 
     private double scoreDate(Instant lostIncidentAt, Instant foundIncidentAt) {

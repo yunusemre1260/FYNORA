@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { 50: '#f5f7fa', 100: '#e8edf3', 200: '#d0dae6', 300: '#aebdce', 400: '#7d91a8', 500: '#5c7087', 600: '#3f5268', 700: '#2b3b4f', 800: '#172435', 900: '#0b1220' },
+        ink: { 50: '#f5f7fa', 100: '#e8edf3', 200: '#d0dae6', 300: '#aebdce', 400: '#5f7288', 500: '#52657a', 600: '#3f5268', 700: '#2b3b4f', 800: '#172435', 900: '#0b1220' },
         brand: { 50: '#effaf8', 100: '#d6f3ee', 200: '#aee6dd', 300: '#75d2c5', 500: '#119c8b', 600: '#0d7f73', 700: '#0b665d', 800: '#0b514b', 900: '#0a423e' },
         sand: { 50: '#fbfaf7', 100: '#f5f2ea', 200: '#ebe5d6', 300: '#ddd3bd', 400: '#c3b38f', 600: '#8d7a52' },
-        coral: '#e05a45',
+        coral: '#c0412e',
         signal: { 50: '#fff7ed', 500: '#f59e0b', 700: '#b45309' },
       },
       boxShadow: {
@@ -18,8 +18,8 @@ export default {
       },
       borderRadius: { xl: '0.875rem', '2xl': '1.125rem', '3xl': '1.5rem' },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['"Fraunces"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans Variable"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Fraunces Variable"', 'Georgia', 'serif'],
       },
       transitionTimingFunction: { spring: 'cubic-bezier(.22,1,.36,1)' },
     },

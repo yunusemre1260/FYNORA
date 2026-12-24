@@ -41,7 +41,8 @@ import org.springframework.util.unit.DataSize;
 @ExtendWith(MockitoExtension.class)
 class ClaimEvidenceServiceTest {
 
-    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x01};
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x04, 0x01, 0x02,
+            (byte) 0xFF, (byte) 0xDA, 0x00, 0x02, 0x11, (byte) 0xFF, (byte) 0xD9};
 
     @Mock
     private OwnershipClaimRepository claimRepository;

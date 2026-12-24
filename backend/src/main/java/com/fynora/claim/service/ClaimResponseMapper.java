@@ -7,6 +7,7 @@ import com.fynora.claim.dto.MyClaimDetailResponse;
 import com.fynora.claim.dto.OwnerHandoverResponse;
 import com.fynora.claim.entity.ClaimEvidence;
 import com.fynora.claim.entity.OwnershipClaim;
+import com.fynora.claim.entity.OwnershipClaim.ClaimStatus;
 import com.fynora.claim.repository.ClaimEvidenceRepository;
 import com.fynora.handover.entity.Handover;
 import com.fynora.handover.repository.HandoverRepository;
@@ -43,6 +44,8 @@ public class ClaimResponseMapper {
                 report.getStatus(),
                 claim.getInstitution() != null ? claim.getInstitution().getId() : null,
                 claim.getInstitution() != null ? claim.getInstitution().getName() : null,
+                claim.getStatus() == ClaimStatus.APPROVED && claim.getInstitution() != null
+                        ? claim.getInstitution().getAddress() : null,
                 claim.getMatchSuggestion() != null ? claim.getMatchSuggestion().getId() : null,
                 claim.getJustification(),
                 claim.getVerificationDetails(),

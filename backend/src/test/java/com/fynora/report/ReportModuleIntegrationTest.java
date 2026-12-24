@@ -132,6 +132,14 @@ class ReportModuleIntegrationTest {
         assertThat(bySubCategoryAndLocation.getContent()).extracting(ReportSummaryResponse::id)
                 .contains(published.id());
 
+        // Türkçe harf, büyük/küçük harf ve kelime sırası aramayı etkilemez; farklı alanlardaki kelimeler birleşir.
+        for (String query : List.of("ANAHTARI kayip", "KÜTÜPHANE tesla", "kutuphane siyah anahtari")) {
+            assertThat(reportService.listPublic(
+                    new ReportFilter(null, null, null, null, null, null, null, null, null, null,
+                            query + " " + uniqueMarker), PageRequest.of(0, 20)).getContent())
+                    .as(query).extracting(ReportSummaryResponse::id).containsExactly(published.id());
+        }
+
         // Filtreyle çelişen sorgu boş dönmeli.
         Page<ReportSummaryResponse> byWrongType = reportService.listPublic(
                 new ReportFilter(ReportType.FOUND, null, null, null, null, null, null, null, null, null, uniqueMarker),
@@ -149,7 +157,8 @@ class ReportModuleIntegrationTest {
         // Fotoğraf yükleme, servis etme ve silme (yerel depolama, geçici test dizini).
         authenticate(owner);
         MockMultipartFile jpeg = new MockMultipartFile("file", "foto.jpg", "image/jpeg",
-                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x01, 0x02, 0x03});
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x04, 0x01, 0x02,
+            (byte) 0xFF, (byte) 0xDA, 0x00, 0x02, 0x11, (byte) 0xFF, (byte) 0xD9});
         PhotoResponse photo = photoService.upload(published.id(), jpeg, "ön görünüm");
         assertThat(photo.id()).isNotNull();
         assertThat(photoService.load(published.id(), photo.id()).bytes())

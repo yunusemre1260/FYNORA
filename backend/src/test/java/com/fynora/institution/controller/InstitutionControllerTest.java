@@ -51,7 +51,7 @@ class InstitutionControllerTest {
     @Test
     void superAdmin_canCreateInstitution() throws Exception {
         when(institutionService.create(any())).thenReturn(
-                new AdminInstitutionResponse(1L, "Tarsus", "tarsus", null, true, List.of()));
+                new AdminInstitutionResponse(1L, "Tarsus", "tarsus", null, null, true, List.of()));
 
         mockMvc.perform(post("/api/admin/institutions")
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))

@@ -1,6 +1,7 @@
 package com.fynora.report.service;
 
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +35,13 @@ public class ReportModerationService {
     private static final Pattern REPEATED_WORD_PATTERN = Pattern.compile(
             "(?i)\\b(\\p{L}+)\\b(?:\\s+\\1\\b){" + (MAX_CONSECUTIVE_WORD_REPEAT - 1) + ",}");
 
+    /** Türkiye cep telefonu: 05xx xxx xx xx, +90 5xx..., 5xxxxxxxxx. */
+    private static final Pattern PHONE_PATTERN = Pattern.compile(
+            "(?<!\\d)(?:(?:\\+|00)?90[\\s.-]?|0[\\s.-]?)?\\(?5\\d{2}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{2}[\\s.-]?\\d{2}(?!\\d)");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+");
+    private static final Pattern IBAN_PATTERN = Pattern.compile("(?i)\\bTR\\d{2}(?:\\s?\\d{4}){5}\\s?\\d{2}\\b");
+    private static final Pattern ELEVEN_DIGITS = Pattern.compile("(?<!\\d)[1-9]\\d{10}(?!\\d)");
+
     public boolean isSuspicious(String title, String description) {
         return firstViolation(title, description).isPresent();
     }
@@ -52,6 +60,13 @@ public class ReportModerationService {
         if (normalizedDescription.length() < MIN_DESCRIPTION_LENGTH) {
             return Optional.of("Açıklama çok kısa.");
         }
+        String text = normalizedTitle + "\n" + normalizedDescription;
+        if (containsNationalId(text) || IBAN_PATTERN.matcher(text).find()) {
+            return Optional.of("İçerikte kimlik veya hesap numarası bulunuyor.");
+        }
+        if (PHONE_PATTERN.matcher(text).find() || EMAIL_PATTERN.matcher(text).find()) {
+            return Optional.of("İçerikte telefon veya e-posta bulunuyor.");
+        }
         if (URL_PATTERN.matcher(normalizedTitle).find() || URL_PATTERN.matcher(normalizedDescription).find()) {
             return Optional.of("İçerikte harici bağlantı bulunuyor.");
         }
@@ -65,6 +80,21 @@ public class ReportModerationService {
             return Optional.of("İçerik anlamlı metin içermiyor.");
         }
         return Optional.empty();
+    }
+
+    /** Yalnızca sağlama basamakları tutan T.C. kimlik numaraları sayılır; rastgele 11 haneli sayı takılmaz. */
+    static boolean containsNationalId(String text) {
+        Matcher matcher = ELEVEN_DIGITS.matcher(text);
+        while (matcher.find()) {
+            int[] d = matcher.group().chars().map(c -> c - '0').toArray();
+            int odd = d[0] + d[2] + d[4] + d[6] + d[8];
+            int even = d[1] + d[3] + d[5] + d[7];
+            int tenth = Math.floorMod(odd * 7 - even, 10);
+            if (d[9] == tenth && d[10] == (odd + even + tenth) % 10) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static double letterRatio(String text) {
