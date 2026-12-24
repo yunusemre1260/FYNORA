@@ -28,6 +28,7 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -344,7 +345,7 @@ public class ClaimService {
 
     private MatchSuggestion resolveSuggestion(Long matchSuggestionId, ItemReport report, User claimant) {
         if (matchSuggestionId == null) {
-            return null;
+            return findOwnSuggestion(report, claimant);
         }
         MatchSuggestion suggestion = matchRepository.findById(matchSuggestionId)
                 .orElseThrow(() -> ApiException.badRequest("Belirtilen eşleşme önerisi bulunamadı."));
@@ -357,6 +358,20 @@ public class ClaimService {
             throw ApiException.badRequest("Belirtilen eşleşme önerisi bu talep için geçerli değil.");
         }
         return suggestion;
+    }
+
+    /**
+     * İlan sayfasından açılan talepte eşleşme kimliği gelmez. Talep sahibinin kendi kayıp ilanıyla bu ilan
+     * eşleşmişse en yüksek puanlısı bağlanır; böylece yönetici benzerliği görür. Eşleşme yoksa null döner.
+     */
+    private MatchSuggestion findOwnSuggestion(ItemReport report, User claimant) {
+        return matchRepository.findWithReportersByFoundReportId(report.getId()).stream()
+                .filter(suggestion -> suggestion.getStatus() == MatchStatus.PENDING
+                        || suggestion.getStatus() == MatchStatus.ACCEPTED)
+                .filter(suggestion -> suggestion.getLostReport().getReporter() != null
+                        && suggestion.getLostReport().getReporter().getId().equals(claimant.getId()))
+                .max(Comparator.comparing(MatchSuggestion::getSimilarityScore))
+                .orElse(null);
     }
 
     private static void requireClaimant(OwnershipClaim claim, User user) {

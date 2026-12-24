@@ -13,6 +13,7 @@ export const reportTypeLabel = (type: ReportType) => type === 'LOST' ? 'Kayıp' 
 export const reportStatusLabel: Record<ReportStatus, string> = { PENDING_REVIEW: 'İncelemede', PUBLISHED: 'Yayında', REJECTED: 'Reddedildi', CLOSED: 'Kapatıldı', ARCHIVED: 'Arşivlendi' };
 export const matchStatusLabel: Record<MatchStatus, string> = { PENDING: 'Öneri', ACCEPTED: 'Kabul edildi', REJECTED: 'Reddedildi', EXPIRED: 'Süresi doldu' };
 export const claimStatusLabel: Record<ClaimStatus, string> = { PENDING: 'Bekliyor', APPROVED: 'Onaylandı', REJECTED: 'Reddedildi', CANCELLED: 'İptal edildi', COMPLETED: 'Tamamlandı' };
+export const handoverStatusLabel = (status: string) => status === 'COMPLETED' ? 'Tamamlandı' : status === 'CANCELLED' ? 'İptal edildi' : status;
 
 export const badgeForReportStatus = (status: ReportStatus) => ({ PENDING_REVIEW: 'bg-amber-100 text-amber-800', PUBLISHED: 'bg-brand-100 text-brand-900', REJECTED: 'bg-red-100 text-red-700', CLOSED: 'bg-ink-100 text-ink-600', ARCHIVED: 'bg-sand-200 text-sand-600' }[status]);
 export const badgeForClaimStatus = (status: ClaimStatus) => ({ PENDING: 'bg-amber-100 text-amber-800', APPROVED: 'bg-brand-100 text-brand-900', REJECTED: 'bg-red-100 text-red-700', CANCELLED: 'bg-ink-100 text-ink-600', COMPLETED: 'bg-emerald-100 text-emerald-800' }[status]);

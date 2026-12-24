@@ -257,6 +257,7 @@ class ClaimModuleIntegrationTest {
 
         // İlgili eşleşme ACCEPTED
         MatchSuggestion accepted = matchRepository.findById(suggestion.getId()).orElseThrow();
+        assertThat(reportRepository.findById(lost.getId()).orElseThrow().getStatus()).isEqualTo(ReportStatus.CLOSED);
         assertThat(accepted.getStatus()).isEqualTo(MatchStatus.ACCEPTED);
         assertThat(accepted.getVersion()).isPositive();
 

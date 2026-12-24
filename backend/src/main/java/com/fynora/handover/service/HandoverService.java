@@ -125,6 +125,9 @@ public class HandoverService {
         // İlgili eşleşme(ler) yalnızca PENDING ise ACCEPTED olur; REJECTED/ACCEPTED kararları korunur.
         Set<Long> acceptedSuggestionIds = acceptRelatedSuggestions(claim, report);
 
+        // Eşyasına kavuşan kişinin kayıp ilanı da yayından kalkar.
+        closeClaimantsLostReport(claim, report);
+
         // İlanın ilgili olmayan diğer PENDING eşleşmeleri aynı transaction içinde EXPIRED yapılır.
         expireRemainingPendingSuggestions(report.getId(), acceptedSuggestionIds);
 
@@ -166,6 +169,34 @@ public class HandoverService {
             // Zaten ACCEPTED ise olduğu gibi kalır; REJECTED/EXPIRED yönetici/iş kuralı kararı korunur.
         }
         return relatedSuggestionIds;
+    }
+
+    /**
+     * Teslim edilen eşyanın kayıp ilanını kapatır. Talebe bağlı eşleşme esas alınır; bağlı eşleşme yoksa ancak
+     * tek bir aday varsa kapatılır. Birden fazla adayda hangisinin teslim edildiği bilinemeyeceği için
+     * (ör. iki ayrı cüzdan) ilanlara dokunulmaz.
+     */
+    private void closeClaimantsLostReport(OwnershipClaim claim, ItemReport foundReport) {
+        Long claimantId = claim.getClaimant().getId();
+        List<MatchSuggestion> candidates = claim.getMatchSuggestion() != null
+                ? List.of(claim.getMatchSuggestion())
+                : matchRepository.findWithReportersByFoundReportId(foundReport.getId());
+        List<ItemReport> lostReports = candidates.stream()
+                .filter(suggestion -> suggestion.getStatus() == MatchStatus.ACCEPTED)
+                .filter(suggestion -> isRelatedToClaim(suggestion, foundReport.getId(), claimantId))
+                .map(MatchSuggestion::getLostReport)
+                .filter(lost -> lost.getStatus() == ReportStatus.PUBLISHED)
+                .toList();
+        if (lostReports.size() != 1) {
+            return;
+        }
+        ItemReport lost = lostReports.get(0);
+        lost.setStatus(ReportStatus.CLOSED);
+        for (MatchSuggestion other : matchRepository.findByLostReportIdAndStatus(lost.getId(), MatchStatus.PENDING)) {
+            if (other.getStatus() == MatchStatus.PENDING) {
+                other.setStatus(MatchStatus.EXPIRED);
+            }
+        }
     }
 
     /** Eşleşme bu ilan (foundReport) ile talebin sahibinin ilanına (lostReport) mı ait? */

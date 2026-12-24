@@ -4,7 +4,7 @@ import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTre
 import { categoryApi, claimApi, matchApi, reportApi, statsApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { AdminClaimDetail, AdminMatch, AdminStats, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
-import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, formatDate, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, formatDate, formatDay, handoverStatusLabel, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
 import ScoreBreakdown from '../components/ScoreBreakdown';
 import SecureImage from '../components/SecureImage';
@@ -214,7 +214,7 @@ export function AdminClaimDetailPage() {
           </div>
           {claim.handover && (
             <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
-              <b>Teslim:</b> {claim.handover.status} · {formatDate(claim.handover.handedOverAt)}<br />
+              <b>Teslim:</b> {handoverStatusLabel(claim.handover.status)} · {formatDate(claim.handover.handedOverAt)}<br />
               Not: {claim.handover.notes ?? '—'}<br />
               Onay kodu: <span className="font-mono font-bold">{claim.handover.confirmationCode ?? '—'}</span>
             </div>

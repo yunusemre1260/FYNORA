@@ -96,6 +96,10 @@ class HandoverServiceTest {
         rejectedSuggestion.setDecisionNote("yanlış eşleşme");
         java.time.Instant rejectedAt = java.time.Instant.parse("2026-12-02T10:00:00Z");
         rejectedSuggestion.setDecidedAt(rejectedAt);
+        // Kapanan kayıp ilanının başka buluntuyla bekleyen önerisi de düşmeli.
+        MatchSuggestion lostElsewhere = sampleSuggestion(23L, linked.getLostReport(),
+                sampleReport(14L, ReportStatus.PUBLISHED), MatchStatus.PENDING);
+        when(matchRepository.findByLostReportIdAndStatus(11L, MatchStatus.PENDING)).thenReturn(List.of(lostElsewhere));
         OwnershipClaim otherPending = sampleClaim(51L, sampleUser(6L), report, ClaimStatus.PENDING);
         OwnershipClaim otherApproved = sampleClaim(52L, sampleUser(5L), report, ClaimStatus.APPROVED);
 
@@ -123,6 +127,9 @@ class HandoverServiceTest {
         assertThat(claim.getStatus()).isEqualTo(ClaimStatus.COMPLETED);
         assertThat(report.getStatus()).isEqualTo(ReportStatus.CLOSED);
         assertThat(linked.getStatus()).isEqualTo(MatchStatus.ACCEPTED);
+        assertThat(linked.getLostReport().getStatus()).isEqualTo(ReportStatus.CLOSED);
+        assertThat(lostElsewhere.getStatus()).isEqualTo(MatchStatus.EXPIRED);
+        assertThat(otherPendingSuggestion.getLostReport().getStatus()).isEqualTo(ReportStatus.PUBLISHED);
         assertThat(otherPendingSuggestion.getStatus()).isEqualTo(MatchStatus.EXPIRED);
         assertThat(rejectedSuggestion.getStatus()).isEqualTo(MatchStatus.REJECTED);
         assertThat(rejectedSuggestion.getDecidedBy()).isSameAs(rejectingManager);
@@ -293,6 +300,47 @@ class HandoverServiceTest {
         assertThat(otherUserSuggestion.getStatus()).isEqualTo(MatchStatus.EXPIRED);
         // Daha önce EXPIRED olmuş ilgili eşleşme de ACCEPTED'a çevrilmez.
         assertThat(expiredRelated.getStatus()).isEqualTo(MatchStatus.EXPIRED);
+    }
+
+    @Test
+    void completeHandover_withoutLinkedMatch_closesTheOnlyMatchingLostReport() {
+        MatchSuggestion only = sampleSuggestion(20L, sampleReport(11L, ReportStatus.PUBLISHED), null, MatchStatus.PENDING);
+
+        completeWithSuggestions(only);
+
+        assertThat(only.getStatus()).isEqualTo(MatchStatus.ACCEPTED);
+        assertThat(only.getLostReport().getStatus()).isEqualTo(ReportStatus.CLOSED);
+    }
+
+    @Test
+    void completeHandover_withTwoMatchingLostReports_leavesBothOpen() {
+        // Hangi kayıp ilanının teslim edildiği bilinemez; yanlış ilan kapatılmamalıdır.
+        MatchSuggestion first = sampleSuggestion(20L, sampleReport(11L, ReportStatus.PUBLISHED), null, MatchStatus.PENDING);
+        MatchSuggestion second = sampleSuggestion(21L, sampleReport(13L, ReportStatus.PUBLISHED), null, MatchStatus.PENDING);
+
+        completeWithSuggestions(first, second);
+
+        assertThat(first.getLostReport().getStatus()).isEqualTo(ReportStatus.PUBLISHED);
+        assertThat(second.getLostReport().getStatus()).isEqualTo(ReportStatus.PUBLISHED);
+    }
+
+    /** Eşleşmeye bağlı olmayan talebi, sahibinin verilen eşleşmeleri varken teslim eder. */
+    private void completeWithSuggestions(MatchSuggestion... suggestions) {
+        User claimant = sampleUser(7L);
+        ItemReport report = sampleReport(10L, ReportStatus.PUBLISHED);
+        OwnershipClaim claim = sampleClaim(50L, claimant, report, ClaimStatus.APPROVED);
+        for (MatchSuggestion suggestion : suggestions) {
+            suggestion.setFoundReport(report);
+            suggestion.getLostReport().setReporter(claimant);
+        }
+        when(currentUserService.requireCurrentUser()).thenReturn(sampleUser(9L));
+        when(claimRepository.findReportIdForClaim(50L)).thenReturn(Optional.of(10L));
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(report));
+        when(claimRepository.findForUpdateById(50L)).thenReturn(Optional.of(claim));
+        when(handoverRepository.saveAndFlush(any(Handover.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(matchRepository.findWithReportersByFoundReportId(10L)).thenReturn(List.of(suggestions));
+
+        handoverService.completeHandover(50L, null);
     }
 
     private static OwnershipClaim sampleClaim(Long id, User claimant, ItemReport report, ClaimStatus status) {

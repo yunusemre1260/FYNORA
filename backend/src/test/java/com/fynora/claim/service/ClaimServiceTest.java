@@ -185,6 +185,31 @@ class ClaimServiceTest {
     }
 
     @Test
+    void create_withoutSuggestionId_linksClaimantsBestUsableMatch() {
+        User claimant = sampleUser(7L, User.GlobalRole.USER);
+        ItemReport found = sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED, sampleUser(8L, User.GlobalRole.USER), null);
+        MatchSuggestion weaker = sampleSuggestion(20L,
+                sampleReport(11L, ReportType.LOST, ReportStatus.PUBLISHED, claimant, null), found, MatchStatus.PENDING);
+        weaker.setSimilarityScore(new BigDecimal("0.7000"));
+        MatchSuggestion best = sampleSuggestion(21L,
+                sampleReport(13L, ReportType.LOST, ReportStatus.PUBLISHED, claimant, null), found, MatchStatus.PENDING);
+        MatchSuggestion expired = sampleSuggestion(22L,
+                sampleReport(15L, ReportType.LOST, ReportStatus.PUBLISHED, claimant, null), found, MatchStatus.EXPIRED);
+        expired.setSimilarityScore(new BigDecimal("0.9900"));
+        MatchSuggestion someoneElses = sampleSuggestion(23L, sampleReport(17L, ReportType.LOST, ReportStatus.PUBLISHED,
+                sampleUser(9L, User.GlobalRole.USER), null), found, MatchStatus.PENDING);
+        someoneElses.setSimilarityScore(new BigDecimal("1.0000"));
+        when(currentUserService.requireCurrentUser()).thenReturn(claimant);
+        when(reportRepository.findForClaimUpdateById(10L)).thenReturn(Optional.of(found));
+        when(claimRepository.findByClaimantIdAndItemReportId(7L, 10L)).thenReturn(Optional.empty());
+        when(matchRepository.findWithReportersByFoundReportId(10L))
+                .thenReturn(List.of(weaker, someoneElses, best, expired));
+        when(claimRepository.saveAndFlush(any(OwnershipClaim.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(claimService.create(createRequest(10L, null)).matchSuggestionId()).isEqualTo(21L);
+    }
+
+    @Test
     void create_withSuggestionOfAnotherUser_isRejected() {
         User claimant = sampleUser(7L, User.GlobalRole.USER);
         ItemReport found = sampleReport(10L, ReportType.FOUND, ReportStatus.PUBLISHED, sampleUser(8L, User.GlobalRole.USER), null);

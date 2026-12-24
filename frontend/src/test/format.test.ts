@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeForClaimStatus, claimStatusLabel, formatDate, fromLocalInput, reportTypeLabel, toLocalInput } from '../utils/format';
+import { badgeForClaimStatus, claimStatusLabel, formatDate, fromLocalInput, handoverStatusLabel, reportTypeLabel, toLocalInput } from '../utils/format';
 
 describe('format utilities', () => {
   it('maps report types to Turkish labels', () => {
@@ -8,6 +8,7 @@ describe('format utilities', () => {
   });
   it('maps claim statuses and returns a badge class', () => {
     expect(claimStatusLabel.PENDING).toBe('Bekliyor');
+    expect(handoverStatusLabel('COMPLETED')).toBe('Tamamlandı');
     expect(badgeForClaimStatus('COMPLETED')).toContain('emerald');
   });
   it('formats invalid date safely', () => {
