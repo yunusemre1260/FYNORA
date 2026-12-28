@@ -5,7 +5,7 @@ import { claimApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { ClaimSummary, MyClaimDetail, Page } from '../types/api';
 import { badgeForClaimStatus, claimStatusLabel, formatDate } from '../utils/format';
-import { EmptyState, ErrorBox, PageHeader, Pagination, Spinner, Field } from '../components/ui';
+import { EmptyState, ErrorBox, PageHeader, Pagination, Spinner, Field, FILE_SAFETY_ERROR, FileSafetyCheck } from '../components/ui';
 import SecureImage from '../components/SecureImage';
 
 export function ClaimsPage() {
@@ -51,6 +51,7 @@ export function ClaimDetailPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [desc, setDesc] = useState('');
+  const [fileSafe, setFileSafe] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -68,9 +69,10 @@ export function ClaimDetailPage() {
   };
   const uploadEvidence = async (file: File) => {
     if (!desc.trim()) { setError('Kanıt açıklaması zorunludur.'); return; }
+    if (!fileSafe) { setError(FILE_SAFETY_ERROR); return; }
     setBusy(true);
     setError('');
-    try { await claimApi.uploadEvidence(claimId, file, desc.trim()); setDesc(''); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+    try { await claimApi.uploadEvidence(claimId, file, desc.trim()); setDesc(''); setFileSafe(false); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
 
   return (
@@ -111,6 +113,7 @@ export function ClaimDetailPage() {
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadEvidence(f); e.target.value = ''; }} />
                   </label>
                 </div>
+                <div className="mt-3"><FileSafetyCheck checked={fileSafe} onChange={setFileSafe} /></div>
                 <p className="mt-2 text-[11px] text-ink-400">JPEG, PNG veya WEBP; dosya başına en fazla 5 MB, talep başına en fazla 5 kanıt. Kimlik veya sağlık belgesi yüklemeyin; belgede ad ve ürün dışındaki kişisel bilgileri kapatın.</p>
               </div>
             )}

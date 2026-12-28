@@ -41,9 +41,6 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 150)
     private String fullName;
 
-    @Column(length = 30)
-    private String phone;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private GlobalRole globalRole;
@@ -75,7 +72,6 @@ public class User extends BaseEntity {
     public void anonymize(String unusablePasswordHash) {
         email = "silinmis-" + getId() + "@fynora.invalid";
         fullName = "Silinmiş kullanıcı";
-        phone = null;
         passwordHash = unusablePasswordHash;
         emailVerifiedAt = null;
         emailNotifications = false;
@@ -141,14 +137,6 @@ public class User extends BaseEntity {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
     }
 
     public GlobalRole getGlobalRole() {

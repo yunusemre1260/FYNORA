@@ -62,7 +62,7 @@ public class PersonalDataExportService {
         rateLimiter.checkDataExport(id);
         return fields(
                 "olusturulma", Instant.now(),
-                "hesap", fields("adSoyad", user.getFullName(), "eposta", user.getEmail(), "telefon", user.getPhone(),
+                "hesap", fields("adSoyad", user.getFullName(), "eposta", user.getEmail(),
                         "kayitTarihi", user.getCreatedAt(), "epostaDogrulandi", user.getEmailVerifiedAt(),
                         "epostaBildirimleri", user.isEmailNotificationsEnabled()),
                 "aydinlatmaMetni", noticeRepository.findByUserIdOrderByIdAsc(id).stream()

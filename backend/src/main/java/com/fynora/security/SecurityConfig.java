@@ -63,6 +63,11 @@ public class SecurityConfig {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource(allowedOrigins)))
                 .csrf(csrf -> csrf.disable())
+                // Sunucuya istek Railway'den http olarak gelir; ziyaretçinin https kullandığını bu başlık bildirir.
+                .headers(headers -> headers.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false)
+                        .maxAgeInSeconds(31_536_000)
+                        .requestMatcher(request -> request.isSecure()
+                                || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto")))))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()

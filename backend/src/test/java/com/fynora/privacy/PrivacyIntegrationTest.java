@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -360,6 +361,13 @@ class PrivacyIntegrationTest {
         assertThatThrownBy(() -> userRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(output.getAll()).contains("uk_users_email").doesNotContain(ali.getEmail());
+    }
+
+    @Test
+    void https_isEnforcedOnlyForHttpsVisitors() throws Exception {
+        mvc.perform(get("/api/categories").header("X-Forwarded-Proto", "https"))
+                .andExpect(header().string("Strict-Transport-Security", "max-age=31536000"));
+        mvc.perform(get("/api/categories")).andExpect(header().doesNotExist("Strict-Transport-Security"));
     }
 
     // --- Saklama süreleri ---

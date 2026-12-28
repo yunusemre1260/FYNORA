@@ -41,6 +41,9 @@ describe('fixed user flows', () => {
     fireEvent.change(screen.getByLabelText('Konum'), { target: { value: 'Kütüphane' } });
     fireEvent.change(screen.getByLabelText(/^Fotoğraflar/), { target: { files: [new File(['a'], 'a.png', { type: 'image/png' }), new File(['b'], 'b.png', { type: 'image/png' })] } });
     await userEvent.click(screen.getByRole('button', { name: 'İlanı Oluştur' }));
+    expect(create).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /kimlik numarası/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'İlanı Oluştur' }));
     expect(await screen.findByTestId('loc')).toHaveTextContent('/panel/ilanlarim/42|İlanınız kaydedildi ancak 1 fotoğraf yüklenemedi');
     expect(create).toHaveBeenCalledTimes(1);
     expect(upload).toHaveBeenCalledTimes(2);
@@ -72,6 +75,15 @@ describe('fixed user flows', () => {
     fireEvent.change(await screen.findByLabelText('Dosya Seç ve Yükle'), { target: { files: [new File(['a'], 'a.png', { type: 'image/png' })] } });
     expect(await screen.findByText('Kanıt açıklaması zorunludur.')).toBeInTheDocument();
     expect(screen.getByText('Kanıtlar')).toBeInTheDocument();
+    const upload = vi.spyOn(claimApi, 'uploadEvidence').mockResolvedValue({} as never);
+    const choose = () => fireEvent.change(screen.getByLabelText('Dosya Seç ve Yükle'), { target: { files: [new File(['a'], 'a.png', { type: 'image/png' })] } });
+    await userEvent.type(screen.getByLabelText('Kanıt açıklaması'), 'Fatura');
+    choose();
+    expect(await screen.findByText(/kişisel bilgi görünmediğini işaretleyin/)).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /kimlik numarası/ }));
+    choose();
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
   });
 
   it('draws score bars from the criterion score, in Turkish', () => {

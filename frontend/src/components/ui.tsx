@@ -17,6 +17,11 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
   if (totalPages <= 1) return null;
   return <div className="mt-6 flex items-center justify-center gap-3 text-sm"><button className="btn-outline px-3 py-1.5" disabled={page <= 0} onClick={() => onChange(page - 1)}><ChevronLeft className="h-4 w-4" />Önceki</button><span className="text-ink-400">{page + 1} / {totalPages}</span><button className="btn-outline px-3 py-1.5" disabled={page >= totalPages - 1} onClick={() => onChange(page + 1)}>Sonraki<ChevronRight className="h-4 w-4" /></button></div>;
 }
+/** Yükleme öncesi hatırlatma. Açık rıza değildir; dosyada başkasına ait veya gereksiz kişisel bilgi olmadığını sorar. */
+export function FileSafetyCheck({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return <label className="flex items-start gap-2 text-xs leading-relaxed text-ink-600"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span>Dosyada kimlik numarası, kart numarası, yüz veya sağlık bilgisi görünmüyor.</span></label>;
+}
+export const FILE_SAFETY_ERROR = 'Yüklemeden önce dosyada kişisel bilgi görünmediğini işaretleyin.';
 export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return <label className="block"><span className="label">{label}</span>{children}{error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}</label>;
 }

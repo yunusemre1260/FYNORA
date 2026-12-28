@@ -5,7 +5,7 @@ import { matchApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { MatchDetail, MatchSummary, MyReportDetail } from '../types/api';
 import { badgeForReportStatus, confidenceText, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
-import { ErrorBox, PageHeader, Spinner } from '../components/ui';
+import { ErrorBox, FILE_SAFETY_ERROR, FileSafetyCheck, PageHeader, Spinner } from '../components/ui';
 import ScoreBreakdown from '../components/ScoreBreakdown';
 import SecureImage from '../components/SecureImage';
 
@@ -20,6 +20,7 @@ export default function MyReportDetailPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [fileSafe, setFileSafe] = useState(false);
 
   const load = useCallback(() => {
     reportApi.myDetail(reportId)
@@ -44,8 +45,9 @@ export default function MyReportDetailPage() {
     try { await reportApi.close(reportId); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   const upload = async (file: File) => {
+    if (!fileSafe) { setError(FILE_SAFETY_ERROR); return; }
     setBusy(true); setError('');
-    try { await reportApi.uploadPhoto(reportId, file); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+    try { await reportApi.uploadPhoto(reportId, file); setFileSafe(false); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   const removePhoto = async (photoId: number) => {
     if (!window.confirm('Fotoğrafı silmek istiyor musunuz?')) return;
@@ -94,6 +96,7 @@ export default function MyReportDetailPage() {
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
               </label>}
             </div>
+            {editable && <div className="mt-3"><FileSafetyCheck checked={fileSafe} onChange={setFileSafe} /></div>}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {r.photos.length === 0 ? <p className="text-sm text-ink-400">Henüz fotoğraf yok.</p> : r.photos.map((p) => (
                 <div key={p.id} className="relative overflow-hidden rounded-xl border border-ink-100">

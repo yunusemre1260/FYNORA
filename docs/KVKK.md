@@ -17,7 +17,7 @@ Teknik uygulamayı anlatır; hukuki görüş değildir. **[HUKUK]** işaretli ma
 | KVKK başvurusu | Başvuruyu yanıtlamak | Başvuru için evet | Başvuran, SUPER_ADMIN | PostgreSQL | m. 5/2-ç, m. 13 | Süre dolunca |
 
 Vercel ve Railway kendi erişim loglarını (IP dahil) tutar; süreleri bu projeden yönetilmez [HUKUK].
-`users.phone` sütunu vardır ama hiçbir ekranda toplanmaz.
+Telefon numarası toplanmaz; kullanılmayan `users.phone` sütunu 29 Aralık 2026'da kaldırıldı.
 
 ## Aydınlatma ve açık rıza
 - Metin `/kvkk` sayfasındadır. Metin veya veri sorumlusu bilgisi değişince `frontend/src/config/site.ts` içindeki `privacyNoticeVersion` de değiştirilir.

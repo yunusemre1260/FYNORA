@@ -5,7 +5,7 @@ import { categoryApi, institutionApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
 import type { Category, InstitutionOption, ReportPayload } from '../types/api';
 import { fromLocalInput, toLocalInput } from '../utils/format';
-import { ErrorBox, Field, PageHeader, Spinner } from '../components/ui';
+import { ErrorBox, Field, FILE_SAFETY_ERROR, FileSafetyCheck, PageHeader, Spinner } from '../components/ui';
 
 /** Backend'deki otomatik ön inceleme kurallarıyla aynı eşikler (ReportModerationService). */
 const MIN_TITLE = 5;
@@ -19,6 +19,7 @@ export default function ReportFormPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [institutions, setInstitutions] = useState<InstitutionOption[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const [filesSafe, setFilesSafe] = useState(false);
   const [form, setForm] = useState<ReportPayload>({
     title: '', description: '', categoryId: 0, subCategoryId: null,
     type: params.get('type') === 'FOUND' ? 'FOUND' : 'LOST',
@@ -68,6 +69,7 @@ export default function ReportFormPage() {
     if (!form.location.trim()) errs.location = 'Konum zorunludur.';
     if (!form.incidentAt || Number.isNaN(new Date(form.incidentAt).getTime())) errs.incidentAt = 'Geçerli bir tarih girin.';
     else if (new Date(form.incidentAt).getTime() > Date.now() + 5 * 60000) errs.incidentAt = 'Olay tarihi gelecekte olamaz (5 dk tolerans).';
+    if (files.length > 0 && !filesSafe) errs.files = FILE_SAFETY_ERROR;
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
     setSaving(true);
     try {
@@ -165,10 +167,11 @@ export default function ReportFormPage() {
         </Field>
         {!editing && (
           <Field label="Fotoğraflar (JPEG/PNG/WEBP, en fazla 5MB)">
-            <input className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+            <input className="input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); setFilesSafe(false); }} />
             <span className="mt-1 block text-xs text-ink-400">Yayımlanan ilanın fotoğrafları herkese görünür. Kimlik veya kart fotoğrafında ad, numara ve yüzü kapatın. Gizli tutmak istediğiniz ayrıntıyı veya kişisel bilgileri göstermeyin.</span>
           </Field>
         )}
+        {files.length > 0 && <div><FileSafetyCheck checked={filesSafe} onChange={setFilesSafe} />{fieldErrors.files && !filesSafe && <p role="alert" className="mt-1 text-xs font-medium text-red-600">{fieldErrors.files}</p>}</div>}
         <div className="flex flex-wrap gap-3">
           <button className="btn-primary" disabled={saving}>
             <Upload className="h-4 w-4" />{saving ? 'Kaydediliyor…' : editing ? 'Güncelle' : 'İlanı Oluştur'}
