@@ -1,3 +1,4 @@
+import { registrationOpen } from '../config/site';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
@@ -333,6 +334,20 @@ export function LoginPage() {
 }
 
 export function RegisterPage() {
+  if (registrationOpen) return <RegisterForm />;
+  return (
+    <div className="mx-auto max-w-xl animate-rise">
+      <div className="card p-8 text-center sm:p-10">
+        <p className="eyebrow">Kayıt</p>
+        <h1 className="mt-2 font-display text-3xl font-semibold">Yeni kayıt şu an kapalı</h1>
+        <p className="mt-3 text-sm leading-relaxed text-ink-600">FYNORA şu an deneme aşamasında, yeni kayıt alınmıyor. Yayındaki ilanlara üye olmadan bakabilirsiniz.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to="/ilanlar" className="btn-primary">İlanlara Bak</Link><Link to="/giris" className="btn-outline">Hesabım Var</Link></div>
+      </div>
+    </div>
+  );
+}
+
+export function RegisterForm() {
   const { register: registerUser } = useAuth(); const navigate = useNavigate(); const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/panel';
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<z.infer<typeof registerSchema>>({ resolver: zodResolver(registerSchema) });

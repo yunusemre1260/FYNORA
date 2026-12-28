@@ -11,7 +11,7 @@ yetki yetersizliği 403 (`code=FORBIDDEN`) döner.
 | Method | URL | Yetki | Açıklama |
 |---|---|---|---|
 | GET | `/api/health` | Herkese açık | Sağlık kontrolü |
-| POST | `/api/auth/register` | Herkese açık | Kayıt (rol alanları yok sayılır, daima `USER`) |
+| POST | `/api/auth/register` | Herkese açık | Kayıt (rol alanları yok sayılır, daima `USER`); `fynora.registration-open=false` iken 403 |
 | POST | `/api/auth/login` | Herkese açık | Giriş, JWT döner |
 | POST | `/api/auth/verify-email` | Herkese açık | `{token}`; e-posta sahipliğini doğrular, imzalı kod 24 saat geçerli |
 | POST | `/api/auth/password-reset` | Herkese açık | Şifre yenileme bağlantısı yollar; hesap yoksa da aynı yanıt. E-posta ayarı yoksa 503 |

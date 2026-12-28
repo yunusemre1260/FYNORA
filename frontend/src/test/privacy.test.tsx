@@ -11,7 +11,7 @@ import AdminPrivacyRequestsPage from '../pages/AdminPrivacyRequestsPage';
 import { PrivacyPage } from '../pages/InfoPages';
 import { targetOf } from '../pages/NotificationsProfilePages';
 import PrivacyRequestsPage from '../pages/PrivacyRequestsPage';
-import { RegisterPage } from '../pages/PublicPages';
+import { RegisterForm, RegisterPage } from '../pages/PublicPages';
 import ProtectedRoute from '../routes/ProtectedRoute';
 import { api, clearSession, getStoredSession, storeSession } from '../services/api';
 import { privacyApi } from '../services/endpoints';
@@ -28,7 +28,7 @@ describe('personal data rights', () => {
 
   it('informs on registration without asking for consent and sends the notice version', async () => {
     const post = vi.spyOn(api, 'post').mockRejectedValue(new Error('dur'));
-    show(<RegisterPage />);
+    show(<RegisterForm />);
     expect(screen.getByRole('link', { name: 'aydınlatma metnini' })).toHaveAttribute('href', '/kvkk');
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Ad Soyad'), 'Ali Veli');
@@ -37,6 +37,12 @@ describe('personal data rights', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Kayıt Ol' }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toEqual({ fullName: 'Ali Veli', email: 'ali@example.com', password: 'Sifre12345', privacyNoticeVersion });
+  });
+
+  it('shows no form while registration is closed', () => {
+    show(<RegisterPage />);
+    expect(screen.getByRole('heading', { name: 'Yeni kayıt şu an kapalı' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kayıt Ol' })).not.toBeInTheDocument();
   });
 
   it('records the notice only for signed-in users', () => {
