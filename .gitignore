@@ -30,3 +30,7 @@ uploads/
 node_modules/
 dist/
 build/
+
+# Database backups (personal data)
+*.dump
+*.tar.gz

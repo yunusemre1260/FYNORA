@@ -24,5 +24,6 @@ fynora:
     allowed-origins: ${FYNORA_CORS_ORIGINS}
 
   storage:
-    # Kalici disk (Railway Volume) bagli degilse uygulama baslamaz; fotograflar gecici diske yazilmaz.
+    # Canlida fotograflar Railway Bucket'ta tutulur (FYNORA_S3_*). O yoksa kalici disk (Volume) kullanilir;
+    # ikisi de yoksa uygulama baslamaz, fotograflar gecici diske yazilmaz.
     base-path: ${FYNORA_STORAGE_PATH:${RAILWAY_VOLUME_MOUNT_PATH}/uploads}

@@ -48,10 +48,19 @@ adresi sabit değildir. `FYNORA_SITE_URL` isteğe bağlıdır (varsayılan: `FYN
 `Postgres`, veritabanı servisinin Railway'deki adıdır; farklıysa ona göre yazılır.
 `FYNORA_DDL_AUTO` isteğe bağlıdır (varsayılan `update`; şema oturunca `validate` yapılabilir).
 
-### 2.4 Kalıcı disk (zorunlu)
-Backend servisine bir **Volume** bağlayın (mount yolu `/data`). Railway `RAILWAY_VOLUME_MOUNT_PATH`
-değişkenini kendisi verir; fotoğraflar `/data/uploads` altına yazılır. Volume yoksa uygulama
-açıklayıcı bir hatayla **başlamaz**.
+### 2.4 Fotoğraf deposu (zorunlu)
+Projede **Create → Bucket** ile bir depo açın (adı `fotograflar`) ve backend servisine şu değişkenleri ekleyin:
+
+| Değişken | Değer |
+|---|---|
+| `FYNORA_S3_ENDPOINT` | `${{fotograflar.ENDPOINT}}` |
+| `FYNORA_S3_REGION` | `${{fotograflar.REGION}}` |
+| `FYNORA_S3_BUCKET` | `${{fotograflar.BUCKET}}` |
+| `FYNORA_S3_ACCESS_KEY_ID` | `${{fotograflar.ACCESS_KEY_ID}}` |
+| `FYNORA_S3_SECRET_ACCESS_KEY` | `${{fotograflar.SECRET_ACCESS_KEY}}` |
+
+Bunlar yoksa bağlı bir Volume (`/data`) kullanılır; o da yoksa uygulama açıklayıcı bir hatayla **başlamaz**.
+Railway'in ücretsiz planı tek Volume verir ve onu PostgreSQL kullanır; fotoğraflar bu yüzden Bucket'tadır.
 
 ### 2.5 Servis ayarları
 - **Root Directory:** `backend/`
@@ -88,8 +97,21 @@ CORS: tarayıcı yalnızca backend'in izin verdiği originlerden istek yapabilir
 adresini Railway'de `FYNORA_CORS_ORIGINS` değişkenine yazın (bkz. §2.3).
 
 ## 4. Dosya yükleme kalıcılığı
-Fotoğraflar ve kanıtlar Railway Volume üzerinde tutulur (bkz. §2.4). Kullanım büyürse `StorageService`
-arayüzü için S3/R2 uyumlu bir nesne deposu uygulaması yazılabilir; bu ayrı bir geliştirmedir.
+Fotoğraflar ve kanıtlar Railway Bucket içinde tutulur (bkz. §2.4 ve `FILE_STORAGE.md`).
+
+### 4.1 Yedek
+`yedekle.bat` canlı veritabanını ve depodaki fotoğrafları (zip) `%LOCALAPPDATA%\FYNORA\yedek` klasörüne alır.
+Veritabanı için Railway'in şifreli SSH bağlantısı kullanılır: veritabanı internete açılmaz, veritabanı şifresi istenmez. Her yedek
+geçici bir yerel veritabanına geri yüklenerek denenir; son 14 yedek saklanır. İlk çalıştırmada Railway girişi istenir.
+Kurulumdan sonra `yayinla.bat` da her yayından önce yedek alır; yedek alınamazsa yayın durur.
+
+Yedekler kişisel veri içerir: GitHub'a, OneDrive'a veya mesajla kimseye gönderilmez.
+
+Yerel bir veritabanına geri yükleme (canlıya geri yükleme mevcut verinin yerini alır, ayrıca planlanmalıdır):
+```
+createdb -U postgres fynora_geri
+pg_restore -U postgres --no-owner --no-privileges --exit-on-error -d fynora_geri veritabani-<tarih>.dump
+```
 
 ## 5. Veritabanı şeması ve demo veriler
 

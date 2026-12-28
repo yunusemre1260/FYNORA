@@ -2,7 +2,7 @@
 
 ## Amaç
 İlan fotoğraflarının güvenli biçimde yüklenmesi, saklanması, servis edilmesi ve silinmesi.
-Bu sürümde yerel dosya sistemi kullanılır; uygulama kodu yalnızca `StorageService` soyutlamasına bağlıdır.
+Canlıda S3 uyumlu dosya deposu (Railway Bucket), geliştirmede yerel disk kullanılır; uygulama kodu yalnızca `StorageService` soyutlamasına bağlıdır.
 
 ## Mimari
 - **`com.fynora.storage.StorageService`** — `store(byte[], extension)`, `load(key)`, `delete(key)`.
@@ -12,6 +12,10 @@ Bu sürümde yerel dosya sistemi kullanılır; uygulama kodu yalnızca `StorageS
     `FYNORA_STORAGE_PATH` ortam değişkeniyle değiştirilebilir). **Proje klasörü içine yazılmaz.**
   - Anahtar biçimi: `yyyy/MM/<UUID>.<uzantı>`. Kullanıcının gönderdiği dosya adı hiçbir zaman kullanılmaz.
   - Her yolda `..` ve kök dışına çıkma (path traversal) kontrolü yapılır.
+- **`S3StorageService` / `S3Client`** — S3 uyumlu depo. Yalnızca JDK ile yazılmıştır (küçük sunucuda bellek için
+  AWS SDK yok). Depo dışarıya kapalıdır; dosyalar her zaman backend'in yetki denetiminden geçerek okunur. Depoya
+  ulaşılamazsa 503 döner. `fynora.storage.s3.*` ayarları (`FYNORA_S3_*`) doluysa bu, boşsa yerel disk seçilir;
+  yarım ayarla uygulama başlamaz.
 - **`StorageConfig` / `StorageProperties`** — `@ConfigurationProperties("fynora.storage")`:
   - `base-path`
   - `max-file-size` (varsayılan 5MB)
@@ -54,13 +58,10 @@ Bu sürümde yerel dosya sistemi kullanılır; uygulama kodu yalnızca `StorageS
 | GET | `/api/reports/{id}/photos/{photoId}` | Herkese açık (yalnızca yayınlanmış ilan) | Ham görsel baytları |
 | DELETE | `/api/reports/{id}/photos/{photoId}` | Sahibi / yetkili yönetici | Kaydı ve dosyayı siler |
 
-## S3/nesne deposuna geçiş
-Yeni bir `StorageService` implementasyonu (ör. `S3StorageService`) yazılıp bean olarak değiştirilmesi yeterlidir;
-controller, servis ve veritabanı şeması (`ReportPhoto.storageKey`) değişmez.
-
 ## Test senaryoları
 - `ImageTypeDetectorTest` — JPEG/PNG/WEBP tanıma, sahte içerik (HTML, çalıştırılabilir) reddi
 - `LocalFileStorageServiceTest` — rastgele anahtar, gidiş-dönüş, benzersizlik, silme, 404, path traversal
+- `S3StorageServiceTest` — kaydet/oku/sil, sayfalı liste, yeniden deneme, depo hatası (503), imza doğruluğu, ayar seçimi
 - `ReportPhotoServiceTest` — geçerli yükleme, geçersiz MIME, yanlış uzantı/içerik uyuşmazlığı, boş dosya,
   boyut aşımı (413), fotoğraf limiti, başka kullanıcının yükleme/silme girişimi, başka ilana ait fotoğraf (404),
   yayında olmayan fotoğrafın anonime gizlenmesi, silme sırası
@@ -68,6 +69,6 @@ controller, servis ve veritabanı şeması (`ReportPhoto.storageKey`) değişmez
 - `ReportModuleIntegrationTest` — gerçek depolama + PostgreSQL ile uçtan uca yükleme/okuma/silme
 
 ## Bilinen sınırlamalar
-- Yerel depolama tek düğüm içindir; çok düğümlü dağıtımda paylaşımlı disk veya nesne deposu gerekir.
-- Görsel yeniden kodlama (resize/EXIF temizleme) yapılmaz; yalnızca tür ve boyut doğrulanır.
+- Yerel depolama tek sunucu içindir.
+- Görsel küçültülmez; konum gibi gizli fotoğraf bilgileri (EXIF) yüklemede temizlenir.
 - Yetim dosya temizleme için periyodik bir görev yoktur.

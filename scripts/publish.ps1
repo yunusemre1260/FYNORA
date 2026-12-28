@@ -29,11 +29,16 @@ try {
   Set-Location $root
   Step '3/5 Backend testleri' { & powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $PSScriptRoot 'test-backend.ps1') }
 
+  # Yedek kurulduysa canliya dokunmadan once yedek alinir; alinamazsa yayin durur.
+  if (Test-Path (Join-Path $env:LOCALAPPDATA 'FYNORA\yedek_kuruldu')) {
+    Step 'Canli yedek' { & powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $PSScriptRoot 'backup-live.ps1') -Quiet }
+  }
+
   Step '4/5 GitHub' {
     if ((& git branch --show-current) -ne 'main') { Write-Host 'main dalinda degilsiniz.'; $global:LASTEXITCODE = 1; return }
     & git rm -q --ignore-unmatch backend/railway.json
     if ($LASTEXITCODE -ne 0) { return }
-    & git add frontend backend docs scripts yayinla.bat
+    & git add frontend backend docs scripts yayinla.bat yedekle.bat .gitignore
     if ($LASTEXITCODE -ne 0) { return }
     & git diff --cached --quiet
     if ($LASTEXITCODE -eq 1) {

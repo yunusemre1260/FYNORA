@@ -14,7 +14,7 @@ doğrudan API'den döndürülmez.
 | `institution` | Kurum, üyelik rolleri (`INSTITUTION_MANAGER`, `STAFF`, `MEMBER`), kurum erişim servisi |
 | `category` | Merkezi kategori/alt kategori yönetimi, idempotent seed |
 | `report` | Kayıp/buluntu ilanları, hibrit moderasyon, fotoğraf yükleme, arama/filtreleme |
-| `storage` | `StorageService` soyutlaması ve yerel dosya depolama |
+| `storage` | `StorageService` soyutlaması; S3 uyumlu depo ve yerel disk |
 | `matching` | Deterministik puanlama, eşleşme önerileri, eşzamanlı oluşturma/güncelleme, retry |
 | `claim` | Sahiplik talepleri, kanıtlar, yönetici onay/ret/iptal akışı |
 | `handover` | Teslim tamamlama, ilan kapatma, eşleşme/talep durum güncellemeleri |

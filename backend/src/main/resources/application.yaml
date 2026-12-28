@@ -59,6 +59,14 @@ fynora:
     max-file-size: 5MB
     # Bir ilan için izin verilen en fazla fotoğraf sayısı.
     max-photos-per-report: 5
+    # S3 uyumlu dosya deposu (canlida Railway Bucket). Bos ise fotograflar yukaridaki yerel klasorde tutulur.
+    s3:
+      endpoint: ${FYNORA_S3_ENDPOINT:}
+      region: ${FYNORA_S3_REGION:auto}
+      bucket: ${FYNORA_S3_BUCKET:}
+      access-key-id: ${FYNORA_S3_ACCESS_KEY_ID:}
+      secret-access-key: ${FYNORA_S3_SECRET_ACCESS_KEY:}
+      path-style: ${FYNORA_S3_PATH_STYLE:false}
 
   matching:
     # Öneri oluşturmak için gereken en düşük toplam puan (0–100).

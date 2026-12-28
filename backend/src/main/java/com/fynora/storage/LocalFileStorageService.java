@@ -6,12 +6,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 /**
  * Yerel dosya sistemi tabanlı {@link StorageService} implementasyonu.
@@ -22,15 +18,18 @@ import org.springframework.stereotype.Service;
  *   <li>Her yol çözümlemesinde hedefin kök dizin içinde kaldığı doğrulanır (path traversal koruması).</li>
  * </ul>
  */
-@Service
 public class LocalFileStorageService implements StorageService {
 
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorageService.class);
-    private static final DateTimeFormatter PATH_DATE = DateTimeFormatter.ofPattern("yyyy/MM");
 
     private final Path baseDir;
 
     public LocalFileStorageService(StorageProperties properties) {
+        if (properties.basePath().toString().contains("${")) {
+            // Çözülmemiş ortam değişkeni: canlıda ne dosya deposu ne kalıcı disk var. Geçici diske yazmak yerine dur.
+            throw new IllegalArgumentException("Fotoğraflar için kalıcı yer bulunamadı (" + properties.basePath()
+                    + "). FYNORA_S3_* değişkenlerini (Railway Bucket) veya FYNORA_STORAGE_PATH tanımlayın.");
+        }
         this.baseDir = properties.basePath().toAbsolutePath().normalize();
     }
 
@@ -46,7 +45,7 @@ public class LocalFileStorageService implements StorageService {
 
     @Override
     public String store(byte[] content, String extension) {
-        String key = LocalDate.now().format(PATH_DATE) + "/" + UUID.randomUUID() + "." + sanitizeExtension(extension);
+        String key = StorageKeys.create(extension);
         Path target = resolveWithinBase(key);
         try {
             Files.createDirectories(target.getParent());
@@ -89,12 +88,5 @@ public class LocalFileStorageService implements StorageService {
             throw new IllegalArgumentException("Depolama anahtarı kök dizin dışına çıkıyor.");
         }
         return resolved;
-    }
-
-    private static String sanitizeExtension(String extension) {
-        if (extension == null || !extension.matches("[a-zA-Z0-9]{1,10}")) {
-            throw new IllegalArgumentException("Geçersiz dosya uzantısı.");
-        }
-        return extension.toLowerCase();
     }
 }
