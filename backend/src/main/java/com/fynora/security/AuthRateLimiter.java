@@ -36,6 +36,7 @@ public class AuthRateLimiter {
     static final int MAX_RESETS_PER_ACCOUNT = 5;
     static final int MAX_VERIFICATION_MAILS = 3;
     static final int MAX_RESETS_PER_IP = 30;
+    static final int MAX_DATA_EXPORTS = 5;
     static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     static final Duration REGISTER_WINDOW = Duration.ofHours(1);
     /** Belleğin sınırsız büyümemesi için bu sayıda anahtarda süresi dolanlar temizlenir. */
@@ -96,6 +97,11 @@ public class AuthRateLimiter {
     /** E-posta doğrulama denemesi; kampüste çok kişi tek IP paylaştığı için sınır giriş sınırıyla aynıdır. */
     public synchronized void checkEmailVerification(String ip) {
         hit("verify:" + ip, MAX_PER_IP, LOGIN_WINDOW);
+    }
+
+    /** Kişisel veri dökümü: kullanıcı başına saatte 5. */
+    public synchronized void checkDataExport(Long userId) {
+        hit("export:" + userId, MAX_DATA_EXPORTS, REGISTER_WINDOW);
     }
 
     private void hit(String key, int limit, Duration window) {

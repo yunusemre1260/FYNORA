@@ -1,7 +1,9 @@
 package com.fynora.user.dto;
 
+import com.fynora.privacy.dto.PrivacyDtos;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -24,5 +26,13 @@ public record RegisterRequest(
 
         @NotBlank(message = "Şifre boş bırakılamaz.")
         @Size(min = 8, max = 72, message = "Şifre en az 8, en fazla 72 karakter olmalıdır.")
-        String password) {
+        String password,
+
+        /** Kayıt ekranında gösterilen aydınlatma metninin sürümü; rıza değildir ve kaydın koşulu değildir. */
+        @Pattern(regexp = PrivacyDtos.VERSION_PATTERN, message = "Metin sürümü geçersiz.")
+        String privacyNoticeVersion) {
+
+    public RegisterRequest(String fullName, String email, String password) {
+        this(fullName, email, password, null);
+    }
 }

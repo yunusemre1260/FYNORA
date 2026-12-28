@@ -71,6 +71,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/categories/**").hasRole("SUPER_ADMIN")
                         // Kurum ve yönetici atama işlemleri yalnızca SUPER_ADMIN'e açıktır.
                         .requestMatchers("/api/admin/institutions/**").hasRole("SUPER_ADMIN")
+                        // KVKK başvuruları kimlik ve e-posta içerir; kurum yöneticileri göremez.
+                        .requestMatchers("/api/admin/privacy-requests/**").hasRole("SUPER_ADMIN")
                         // İlan moderasyonu: SUPER_ADMIN veya kurum yöneticisi (kurum kapsamı serviste doğrulanır).
                         .requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_MANAGER")
                         // Herkese açık okuma uç noktaları.

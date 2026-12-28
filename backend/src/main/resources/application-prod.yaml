@@ -3,8 +3,9 @@
 # Burada gizli deger YOKTUR; hepsi Railway ortam degiskenlerinden okunur.
 spring:
   datasource:
+    # logServerErrorDetail=false: veritabani hatasindaki satir degerleri (or. e-posta) loga dusmesin.
     # Railway PostgreSQL servisinin verdigi adlar (PGHOST, PGPORT, ...).
-    url: jdbc:postgresql://${PGHOST}:${PGPORT:5432}/${PGDATABASE}
+    url: jdbc:postgresql://${PGHOST}:${PGPORT:5432}/${PGDATABASE}?logServerErrorDetail=false
     username: ${PGUSER}
     password: ${PGPASSWORD}
 

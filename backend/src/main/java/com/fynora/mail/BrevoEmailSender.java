@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -20,6 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class BrevoEmailSender implements EmailSender {
 
+    private static final Pattern ERROR_CODE = Pattern.compile("\"code\"\\s*:\\s*\"([A-Za-z_-]{1,60})\"");
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
@@ -61,7 +64,7 @@ public class BrevoEmailSender implements EmailSender {
         try {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
-                throw new IllegalStateException("Brevo HTTP " + response.statusCode() + ": " + shorten(response.body()));
+                throw new IllegalStateException("Brevo HTTP " + response.statusCode() + errorCode(response.body()));
             }
         } catch (IOException e) {
             throw new IllegalStateException("Brevo'ya ulaşılamadı.", e);
@@ -71,7 +74,9 @@ public class BrevoEmailSender implements EmailSender {
         }
     }
 
-    private static String shorten(String body) {
-        return body == null ? "" : body.substring(0, Math.min(body.length(), 300));
+    /** Yanıtın tamamı alıcının adresini içerebilir ve loga düşer; yalnızca hata kodu alınır. */
+    private static String errorCode(String body) {
+        Matcher matcher = ERROR_CODE.matcher(body == null ? "" : body);
+        return matcher.find() ? ": " + matcher.group(1) : "";
     }
 }

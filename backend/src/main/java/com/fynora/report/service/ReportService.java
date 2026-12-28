@@ -121,7 +121,7 @@ public class ReportService {
         applyContent(report, request.title(), request.description(), request.location(), request.brand(),
                 request.color(), request.model(), request.distinguishingFeatures());
 
-        Optional<String> violation = moderationService.firstViolation(report.getTitle(), report.getDescription());
+        Optional<String> violation = violationOf(report);
         if (violation.isPresent()) {
             report.setStatus(ReportStatus.PENDING_REVIEW);
             report.setModerationNote("Otomatik ön inceleme: " + violation.get());
@@ -165,7 +165,7 @@ public class ReportService {
 
         // İçerik değişti: yayında/incelemedeki ilanlar yeniden ön incelemeden geçirilir.
         if (report.getStatus() == ReportStatus.PUBLISHED || report.getStatus() == ReportStatus.PENDING_REVIEW) {
-            Optional<String> violation = moderationService.firstViolation(report.getTitle(), report.getDescription());
+            Optional<String> violation = violationOf(report);
             if (violation.isPresent()) {
                 report.setStatus(ReportStatus.PENDING_REVIEW);
                 report.setPublishedAt(null);
@@ -374,6 +374,15 @@ public class ReportService {
     private MyReportDetailResponse privateDetailOf(ItemReport report) {
         List<ReportPhoto> photos = photoRepository.findByItemReportIdOrderByDisplayOrderAsc(report.getId());
         return MyReportDetailResponse.of(report, photos);
+    }
+
+    /** Konum, marka, renk ve model de herkese açıktır; başlık ve açıklama gibi kişisel veri için taranır. */
+    private Optional<String> violationOf(ItemReport report) {
+        return moderationService.firstViolation(report.getTitle(), report.getDescription())
+                .or(() -> ReportModerationService.containsPersonalData(report.getLocation(), report.getBrand(),
+                        report.getColor(), report.getModel())
+                        ? Optional.of("Konum, marka, renk veya model alanında kişisel bilgi bulunuyor.")
+                        : Optional.empty());
     }
 
     private static boolean isOwner(ItemReport report, User user) {

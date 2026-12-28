@@ -279,6 +279,7 @@ export function ReportDetailPage() {
                     {claimError && <ErrorBox message={claimError} />}
                     <Field label="Sahiplik açıklaması"><textarea className="input min-h-20" maxLength={4000} value={justification} onChange={(e) => setJustification(e.target.value)} /></Field>
                     <Field label="Doğrulama bilgileri (yalnızca yetkililer görür)"><textarea className="input min-h-20" maxLength={4000} value={verification} onChange={(e) => setVerification(e.target.value)} /></Field>
+                    <p className="text-xs leading-relaxed text-brand-900/70">Eşyayı tanıtan ayrıntıları yazın. T.C. kimlik, kart numarası veya sağlık bilgisi yazmayın.</p>
                     <button className="btn-primary w-full" disabled={claimBusy} onClick={async () => {
                       if (!justification.trim() || !verification.trim()) { setClaimError('Açıklama ve doğrulama bilgileri zorunludur.'); return; }
                       setClaimBusy(true); setClaimError('');
@@ -325,6 +326,7 @@ export function LoginPage() {
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Giriş yapılıyor...' : 'Giriş Yap'}</button>
         </form>
         <p className="mt-6 text-center text-sm text-ink-400">Hesabınız yok mu? <Link to="/kayit" state={location.state} className="link underline">Kayıt olun</Link></p>
+        <p className="mt-3 text-center text-xs text-ink-500"><Link to="/kvkk" className="link underline">Aydınlatma metni</Link></p>
       </div>
     </div>
   );
@@ -355,7 +357,7 @@ export function RegisterPage() {
           <Field label="E-posta" error={errors.email?.message}><input className="input" type="email" autoComplete="email" placeholder="ornek@universite.edu.tr" {...register('email')} /></Field>
           <Field label="Şifre" error={errors.password?.message}><PasswordInput register={register('password')} autoComplete="new-password" /></Field>
           {errors.root && <ErrorBox message={errors.root.message ?? ''} />}
-          <p className="text-xs leading-relaxed text-ink-500">Kişisel verilerinizin nasıl işlendiğini <Link to="/kvkk" className="link underline">aydınlatma metninde</Link> okuyabilirsiniz.</p>
+          <p className="text-xs leading-relaxed text-ink-500">Kayıt olmadan önce <Link to="/kvkk" target="_blank" className="link underline">aydınlatma metnini</Link> okuyun: hangi verinizin neden işlendiğini anlatır. Bu bir bilgilendirmedir, sizden açık rıza istenmez.</p>
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Kayıt oluşturuluyor...' : 'Kayıt Ol'}</button>
         </form>
         <p className="mt-6 text-center text-sm text-ink-400">Zaten hesabınız var mı? <Link to="/giris" state={location.state} className="link underline">Giriş yapın</Link></p>

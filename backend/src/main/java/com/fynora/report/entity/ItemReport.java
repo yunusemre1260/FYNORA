@@ -117,7 +117,19 @@ public class ItemReport extends BaseEntity {
     @OneToMany(mappedBy = "itemReport", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<ReportPhoto> photos = new ArrayList<>();
 
+    /** İçindeki kişisel veri silindiyse dolu; satır bağlı kayıtlar için kalır. */
+    @Column(name = "anonymized_at")
+    private Instant anonymizedAt;
+
     public ItemReport() {
+    }
+
+    public Instant getAnonymizedAt() {
+        return anonymizedAt;
+    }
+
+    public void setAnonymizedAt(Instant anonymizedAt) {
+        this.anonymizedAt = anonymizedAt;
     }
 
     public ReportType getType() {

@@ -30,7 +30,7 @@ class BrevoEmailSenderTest {
         server.createContext("/", exchange -> {
             body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             key.set(exchange.getRequestHeaders().getFirst("api-key"));
-            byte[] answer = "{\"code\":\"x\"}".getBytes(StandardCharsets.UTF_8);
+            byte[] answer = "{\"code\":\"invalid_parameter\",\"message\":\"a@example.com is not valid\"}".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, answer.length);
             exchange.getResponseBody().write(answer);
             exchange.close();
@@ -61,6 +61,13 @@ class BrevoEmailSenderTest {
         assertThatThrownBy(() -> sender("anahtar").send("a@example.com", "A", "K", "t", "h"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("401").hasMessageNotContaining("anahtar");
+    }
+
+    @Test
+    void send_errorStatus_reportsOnlyErrorCode_notRecipient() {
+        status = 400;
+        assertThatThrownBy(() -> sender("anahtar").send("a@example.com", "A", "K", "t", "h"))
+                .hasMessage("Brevo HTTP 400: invalid_parameter");
     }
 
     @Test

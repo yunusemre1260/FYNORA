@@ -1,4 +1,4 @@
-import type { ClaimStatus, MatchStatus, ReportStatus, ReportType } from '../types/api';
+import type { PrivacyRequestType,  ClaimStatus, MatchStatus, ReportStatus, ReportType } from '../types/api';
 
 export const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 export const formatDay = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium' }).format(new Date(value)) : '—';
@@ -24,3 +24,13 @@ const confidenceLabels: Record<string, string> = { HIGH: 'Yüksek benzerlik', ME
 export function confidenceText(scorePercent: number): string {
   return confidenceLabels[scorePercent >= 80 ? 'HIGH' : scorePercent >= 65 ? 'MEDIUM' : 'LOW'];
 }
+
+/** Kanun m. 11'deki haklar. */
+export const privacyRequestTypes: Record<PrivacyRequestType, string> = {
+  INFORMATION: 'Verilerim hakkında bilgi istiyorum',
+  CORRECTION: 'Yanlış veya eksik bilginin düzeltilmesini istiyorum',
+  ERASURE: 'Verilerimin silinmesini istiyorum',
+  THIRD_PARTY_NOTICE: 'Düzeltme veya silmenin aktarılan taraflara bildirilmesini istiyorum',
+  AUTOMATED_ANALYSIS_OBJECTION: 'Otomatik eşleştirme sonucuna itiraz ediyorum',
+  DAMAGES: 'Zararımın giderilmesini istiyorum',
+};

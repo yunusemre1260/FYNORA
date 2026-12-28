@@ -52,6 +52,8 @@ public class NotificationService {
     static final String REF_MATCH_SUGGESTION = "MatchSuggestion";
     static final String REF_OWNERSHIP_CLAIM = "OwnershipClaim";
     static final String REF_ITEM_REPORT = "ItemReport";
+    static final String REF_PRIVACY_REQUEST = "PrivacyRequest";
+    static final String REF_PRIVACY_ANSWER = "PrivacyAnswer";
     static final int MAX_PAGE_SIZE = 100;
     static final Set<String> SORTABLE_FIELDS = Set.of("id", "createdAt", "readAt", "type", "isRead");
 
@@ -222,6 +224,31 @@ public class NotificationService {
             }
         } catch (RuntimeException e) {
             throw new NotificationCreationException(type, REF_ITEM_REPORT, report.getId(), e);
+        }
+    }
+
+    /** Yeni KVKK başvurusu: yanıt süresi işlediği için süper yöneticilere e-postayla da duyurulur. */
+    @Transactional
+    public void notifyPrivacyRequestCreated(Long requestId) {
+        for (User admin : userRepository.findByGlobalRoleAndStatus(User.GlobalRole.SUPER_ADMIN, UserStatus.ACTIVE)) {
+            notifyPrivacy(admin, "Yeni KVKK başvurusu", "Bir kullanıcı kişisel verileriyle ilgili başvuruda bulundu. "
+                    + "Kanun gereği en geç 30 gün içinde yanıtlanmalıdır.", "/yonetim/kvkk", requestId);
+        }
+    }
+
+    /** Yanıt metni bildirime yazılmaz; kullanıcı başvuru sayfasında okur. */
+    @Transactional
+    public void notifyPrivacyRequestAnswered(User recipient, Long requestId) {
+        notifyPrivacy(recipient, "KVKK başvurunuz yanıtlandı",
+                "Kişisel verilerinizle ilgili başvurunuz yanıtlandı. Yanıtı başvuru sayfanızda okuyabilirsiniz.",
+                "/panel/kvkk", requestId);
+    }
+
+    private void notifyPrivacy(User recipient, String title, String content, String path, Long requestId) {
+        // Kendi başvurusunu yanıtlayan yöneticide iki bildirim çakışmasın diye tür yola göre ayrılır.
+        String reference = path.startsWith("/yonetim") ? REF_PRIVACY_REQUEST : REF_PRIVACY_ANSWER;
+        if (createIfAbsent(recipient, NotificationType.SYSTEM, title, content, reference, requestId)) {
+            events.publishEvent(new NotificationMailEvent(recipient.getId(), title, content, path, false));
         }
     }
 

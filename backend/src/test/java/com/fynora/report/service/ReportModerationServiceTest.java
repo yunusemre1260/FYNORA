@@ -70,4 +70,12 @@ class ReportModerationServiceTest {
         assertThat(moderation.firstViolation(NORMAL_TITLE,
                 "1234567890 9876543210 1122334455 6677889900 12345")).isPresent();
     }
+
+    @Test
+    void containsPersonalData_findsContactAndIdentityNumbers() {
+        assertThat(ReportModerationService.containsPersonalData("Kantin, 0532 123 45 67")).isTrue();
+        assertThat(ReportModerationService.containsPersonalData(null, "Casio", "ali@example.com")).isTrue();
+        assertThat(ReportModerationService.containsPersonalData("10000000146")).isTrue();
+        assertThat(ReportModerationService.containsPersonalData(null, "Casio", "FX-991", "Kütüphane 2. kat")).isFalse();
+    }
 }

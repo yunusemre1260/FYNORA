@@ -10,7 +10,7 @@ spring:
   datasource:
     # Railway PostgreSQL eklentisi JDBC_DATABASE_URL / JDBC_DATABASE_USERNAME / JDBC_DATABASE_PASSWORD
     # degiskenlerini saglar; yerel gelistirme ortaminda DB_PASSWORD ile localhost'a baglanilir.
-    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/fynora_db}
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/fynora_db?logServerErrorDetail=false}
     username: ${JDBC_DATABASE_USERNAME:postgres}
     password: ${JDBC_DATABASE_PASSWORD:${DB_PASSWORD}}
     driver-class-name: org.postgresql.Driver
@@ -67,6 +67,18 @@ fynora:
       access-key-id: ${FYNORA_S3_ACCESS_KEY_ID:}
       secret-access-key: ${FYNORA_S3_SECRET_ACCESS_KEY:}
       path-style: ${FYNORA_S3_PATH_STYLE:false}
+
+  # Saklama sureleri (gun). BOS BIRAKILAN SURE UYGULANMAZ, o turde hicbir kayit kendiliginden silinmez.
+  # Sureler hukuki degerlendirmeyle belirlenmelidir; bkz. docs/KVKK.md.
+  retention:
+    closed-report-days: ${FYNORA_RETENTION_CLOSED_REPORT_DAYS:}
+    closed-claim-days: ${FYNORA_RETENTION_CLOSED_CLAIM_DAYS:}
+    handover-days: ${FYNORA_RETENTION_HANDOVER_DAYS:}
+    notification-days: ${FYNORA_RETENTION_NOTIFICATION_DAYS:}
+    privacy-request-days: ${FYNORA_RETENTION_PRIVACY_REQUEST_DAYS:}
+    access-record-days: ${FYNORA_RETENTION_ACCESS_RECORD_DAYS:}
+    # Yonetmelik geregi en az uc yil.
+    disposal-record-days: ${FYNORA_RETENTION_DISPOSAL_RECORD_DAYS:}
 
   matching:
     # Öneri oluşturmak için gereken en düşük toplam puan (0–100).

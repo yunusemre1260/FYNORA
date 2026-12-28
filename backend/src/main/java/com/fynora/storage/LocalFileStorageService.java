@@ -71,11 +71,18 @@ public class LocalFileStorageService implements StorageService {
 
     @Override
     public void delete(String key) {
+        tryDelete(key);
+    }
+
+    @Override
+    public boolean tryDelete(String key) {
         Path target = resolveWithinBase(key);
         try {
             Files.deleteIfExists(target);
+            return true;
         } catch (IOException e) {
             log.warn("Depolama dosyası silinemedi: {}", key, e);
+            return false;
         }
     }
 

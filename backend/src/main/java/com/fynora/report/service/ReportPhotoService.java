@@ -192,6 +192,9 @@ public class ReportPhotoService {
         if (trimmed.length() > MAX_CAPTION_LENGTH) {
             throw ApiException.badRequest("Fotoğraf açıklaması en fazla 255 karakter olabilir.");
         }
+        if (ReportModerationService.containsPersonalData(trimmed)) {
+            throw ApiException.badRequest("Fotoğraf açıklamasına telefon, e-posta, kimlik veya hesap numarası yazmayın.");
+        }
         return trimmed.isEmpty() ? null : trimmed;
     }
 

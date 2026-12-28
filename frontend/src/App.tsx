@@ -13,7 +13,9 @@ import MyReportDetailPage from './pages/MyReportDetailPage';
 import { ClaimDetailPage, ClaimsPage } from './pages/ClaimPages';
 import { NotificationsPage } from './pages/NotificationsProfilePages';
 import ProfilePage from './pages/ProfilePage';
+import PrivacyRequestsPage from './pages/PrivacyRequestsPage';
 import { HelpPage, PrivacyPage } from './pages/InfoPages';
+import PersonalDataSection from './components/PersonalDataSection';
 import ErrorBoundary from './components/ErrorBoundary';
 import RouteEffects from './components/RouteEffects';
 
@@ -27,6 +29,7 @@ const AdminMatchesPage = lazy(() => import('./pages/AdminPages').then((m) => ({ 
 const AdminPendingReportsPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminPendingReportsPage })));
 const AdminReportDetailPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminReportDetailPage })));
 const AdminInstitutionsPage = lazy(() => import('./pages/AdminInstitutionsPage'));
+const AdminPrivacyRequestsPage = lazy(() => import('./pages/AdminPrivacyRequestsPage'));
 const HandoverSlipPage = lazy(() => import('./pages/PrintPages').then((m) => ({ default: m.HandoverSlipPage })));
 const PosterPage = lazy(() => import('./pages/PrintPages').then((m) => ({ default: m.PosterPage })));
 
@@ -58,7 +61,8 @@ export default function App() {
               <Route path="panel/taleplerim" element={<ClaimsPage />} />
               <Route path="panel/taleplerim/:id" element={<ClaimDetailPage />} />
               <Route path="panel/bildirimler" element={<NotificationsPage />} />
-              <Route path="panel/profil" element={<ProfilePage />} />
+              <Route path="panel/profil" element={<><ProfilePage /><PersonalDataSection /></>} />
+              <Route path="panel/kvkk" element={<PrivacyRequestsPage />} />
             </Route>
             <Route element={<ProtectedRoute admin />}>
               <Route path="yonetim" element={<AdminDashboardPage />} />
@@ -73,6 +77,7 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute superAdmin />}>
               <Route path="yonetim/kurumlar" element={<AdminInstitutionsPage />} />
+              <Route path="yonetim/kvkk" element={<AdminPrivacyRequestsPage />} />
               <Route path="yonetim/kategoriler" element={<AdminCategoriesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

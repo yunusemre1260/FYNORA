@@ -3,6 +3,7 @@ package com.fynora.user.service;
 import com.fynora.common.exception.ApiException;
 import com.fynora.common.exception.ErrorCode;
 import com.fynora.institution.service.InstitutionAccessService;
+import com.fynora.privacy.service.PrivacyNoticeShownEvent;
 import com.fynora.security.JwtService;
 import com.fynora.user.dto.AuthResponse;
 import com.fynora.user.dto.LoginRequest;
@@ -75,6 +76,9 @@ public class AuthService {
         } catch (DataIntegrityViolationException e) {
             // existsByEmail kontrolü ile kaydetme arasındaki yarışa karşı veritabanı kısıtı yedek garantidir.
             throw ApiException.duplicate("Bu e-posta adresi ile kayıtlı bir kullanıcı zaten mevcut.");
+        }
+        if (request.privacyNoticeVersion() != null) {
+            events.publishEvent(new PrivacyNoticeShownEvent(user.getId(), request.privacyNoticeVersion()));
         }
         events.publishEvent(new UserRegisteredEvent(user.getId()));
         return toAuthResponse(user);

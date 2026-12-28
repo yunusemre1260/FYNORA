@@ -111,7 +111,7 @@ export function ClaimDetailPage() {
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadEvidence(f); e.target.value = ''; }} />
                   </label>
                 </div>
-                <p className="mt-2 text-[11px] text-ink-400">JPEG, PNG veya WEBP; dosya başına en fazla 5 MB, talep başına en fazla 5 kanıt.</p>
+                <p className="mt-2 text-[11px] text-ink-400">JPEG, PNG veya WEBP; dosya başına en fazla 5 MB, talep başına en fazla 5 kanıt. Kimlik veya sağlık belgesi yüklemeyin; belgede ad ve ürün dışındaki kişisel bilgileri kapatın.</p>
               </div>
             )}
           </div>

@@ -64,7 +64,32 @@ public class User extends BaseEntity {
     @Column(name = "sessions_valid_from")
     private Instant sessionsValidFrom;
 
+    /** Kullanıcı hesabını sildiyse dolu; satır yalnızca bağlı kayıtlar için, kişisel veri olmadan kalır. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     public User() {
+    }
+
+    /** Kişisel verileri geri döndürülemez biçimde siler. Durum listesi veritabanında sabit olduğu için SUSPENDED kullanılır. */
+    public void anonymize(String unusablePasswordHash) {
+        email = "silinmis-" + getId() + "@fynora.invalid";
+        fullName = "Silinmiş kullanıcı";
+        phone = null;
+        passwordHash = unusablePasswordHash;
+        emailVerifiedAt = null;
+        emailNotifications = false;
+        status = UserStatus.SUSPENDED;
+        deletedAt = Instant.now();
+        endExistingSessions();
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public Instant getEmailVerifiedAt() {
+        return emailVerifiedAt;
     }
 
     public boolean isEmailVerified() {

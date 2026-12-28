@@ -134,6 +134,13 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | PUT | `/api/users/me/email-notifications` | Kimlik doğrulamalı | Bildirim e-postalarını açar/kapatır — `{enabled}` |
 | PUT | `/api/users/me` | Kimlik doğrulamalı | Kendi adını günceller — `{fullName}` |
 | PUT | `/api/users/me/password` | Kimlik doğrulamalı | Şifre değiştirir — `{currentPassword, newPassword}`; girişle aynı deneme sınırı |
+| GET | `/api/users/me/privacy` | Kimlik doğrulamalı | Görülen aydınlatma metni sürümü ve kendi KVKK başvuruları |
+| POST | `/api/users/me/privacy/notice` | Kimlik doğrulamalı | Metnin gösterildiğini kaydeder — `{version}` |
+| POST | `/api/users/me/privacy/requests` | Kimlik doğrulamalı | KVKK başvurusu açar — `{type, message}` → 201 (en fazla 5 açık) |
+| GET | `/api/users/me/privacy/export` | Kimlik doğrulamalı | Kendi verilerinin dökümü (saatte 5) |
+| POST | `/api/users/me/delete` | Kimlik doğrulamalı | Hesabı ve verileri kalıcı siler — `{password}` |
+| GET | `/api/admin/privacy-requests?open=` | SUPER_ADMIN | KVKK başvuruları |
+| POST | `/api/admin/privacy-requests/{id}/answer` | SUPER_ADMIN | Başvuruyu yanıtlar — `{accepted, answer}` |
 | GET | `/api/admin/stats` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Panel özet sayıları |
 
 Kurum isteğindeki `address` teslim noktasıdır; yalnızca talebi onaylanan kişiye `pickupAddress` olarak döner.

@@ -55,7 +55,22 @@ public class Handover extends BaseEntity {
     @Column(nullable = false, length = 20)
     private HandoverStatus status;
 
+    /**
+     * Yalnızca teslim alan kişi hesabını silerse doldurulur; teslimin kime yapıldığı ispatlanabilsin diye saklama
+     * süresi boyunca kalır. Erişimi sınırlıdır: hiçbir API yanıtında dönmez.
+     */
+    @Column(name = "received_by_name", length = 150)
+    private String receivedByName;
+
     public Handover() {
+    }
+
+    public String getReceivedByName() {
+        return receivedByName;
+    }
+
+    public void setReceivedByName(String receivedByName) {
+        this.receivedByName = receivedByName;
     }
 
     public OwnershipClaim getClaim() {

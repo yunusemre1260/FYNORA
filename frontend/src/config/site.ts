@@ -3,6 +3,12 @@
  * Boş bırakılırsa metnin üstünde "tamamlanmadı" uyarısı gösterilir. Gerçek kullanıcı kabul etmeden önce doldurun.
  */
 export const dataController = {
-  name: '',
-  contactEmail: '',
+  name: 'Yunus Emre Doğan',
+  contactEmail: 'yunusemred334@gmail.com',
 };
+
+/**
+ * Aydınlatma metninin sürümü (yayımlandığı tarih). Metin veya yukarıdaki bilgiler her değiştiğinde güncelleyin:
+ * kimin hangi metni ne zaman gördüğü bu değerle kaydedilir ve kullanıcılara yeni metin panelde duyurulur.
+ */
+export const privacyNoticeVersion = '2026-12-28';

@@ -20,6 +20,9 @@ public interface StorageService {
      */
     byte[] load(String key);
 
+    /** Dosyayı siler; dosya artık depoda değilse {@code true}, silinemediyse {@code false} döner. */
+    boolean tryDelete(String key);
+
     /** Dosyayı siler; zaten yoksa sessizce döner. */
     void delete(String key);
 }

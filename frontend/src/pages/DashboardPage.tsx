@@ -6,6 +6,7 @@ import { errorMessage } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { ClaimSummary, Page, ReportSummary } from '../types/api';
 import { badgeForClaimStatus, badgeForReportStatus, claimStatusLabel, formatDate, formatDay, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import PrivacyNoticeBanner from '../components/PrivacyNoticeBanner';
 import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { EmptyState, ErrorBox, Spinner } from '../components/ui';
 
@@ -56,6 +57,7 @@ export default function DashboardPage() {
         </div>
       </div>
       {unverified && <VerifyEmailNotice />}
+      <PrivacyNoticeBanner />
       {error && <ErrorBox message={error} />}
       {loading ? <Spinner /> : (
         <>

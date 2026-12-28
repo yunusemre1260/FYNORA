@@ -10,6 +10,8 @@ import { EmptyState, ErrorBox, PageHeader, Pagination, Spinner } from '../compon
 
 /** Bildirimin ilgili sayfası: yöneticiye giden bildirimler yönetim ekranına, diğerleri kullanıcı paneline açılır. */
 export function targetOf(n: Notification): string | null {
+  if (n.referenceType === 'PrivacyRequest') return '/yonetim/kvkk';
+  if (n.referenceType === 'PrivacyAnswer') return '/panel/kvkk';
   if (n.referenceType === 'MatchSuggestion') return '/panel/ilanlarim';
   if (n.referenceType === 'ItemReport') return n.referenceId ? `/panel/ilanlarim/${n.referenceId}` : null;
   if (n.referenceType !== 'OwnershipClaim' || !n.referenceId) return null;

@@ -153,6 +153,7 @@ export default function ReportFormPage() {
         <Field label="Konum" error={fieldErrors.location}>
           <input className="input" maxLength={255} value={form.location} onChange={(e) => update({ location: e.target.value })} />
         </Field>
+        <p className="-mt-2 text-xs text-ink-400">Konum, marka, renk ve model herkese görünür. Ev adresi, telefon veya kimlik bilgisi yazmayın.</p>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Marka"><input className="input" maxLength={100} value={form.brand ?? ''} onChange={(e) => update({ brand: e.target.value })} /></Field>
           <Field label="Renk"><input className="input" maxLength={100} value={form.color ?? ''} onChange={(e) => update({ color: e.target.value })} /></Field>

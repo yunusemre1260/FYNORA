@@ -41,12 +41,19 @@ public class S3StorageService implements StorageService {
 
     @Override
     public void delete(String key) {
+        tryDelete(key);
+    }
+
+    @Override
+    public boolean tryDelete(String key) {
         try {
             client.delete(key);
+            return true;
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (RuntimeException e) {
             log.warn("Depolama dosyası silinemedi: {}", key, e);
+            return false;
         }
     }
 

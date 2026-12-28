@@ -5,8 +5,8 @@ const titles: [RegExp, string][] = [
   [/^\/$/, 'Kayıp & Buluntu'], [/^\/ilanlar$/, 'İlanlar'], [/^\/ilanlar\//, 'İlan detayı'],
   [/^\/giris/, 'Giriş'], [/^\/kayit/, 'Kayıt'], [/^\/e-posta/, 'E-posta doğrulama'], [/^\/sifre/, 'Şifre yenileme'], [/^\/kvkk/, 'Kişisel veriler'], [/^\/yardim/, 'Yardım'],
   [/^\/panel$/, 'Panel'], [/^\/panel\/ilan\/yeni/, 'Yeni ilan'], [/duzenle$/, 'İlanı düzenle'], [/^\/panel\/ilanlarim/, 'İlanlarım'],
-  [/^\/panel\/taleplerim/, 'Taleplerim'], [/^\/panel\/bildirimler/, 'Bildirimler'], [/^\/panel\/profil/, 'Profil'],
-  [/tutanak$/, 'Teslim tutanağı'], [/afis$/, 'Afiş'], [/^\/yonetim/, 'Yönetim'],
+  [/^\/panel\/taleplerim/, 'Taleplerim'], [/^\/panel\/bildirimler/, 'Bildirimler'], [/^\/panel\/profil/, 'Profil'], [/^\/panel\/kvkk/, 'KVKK başvurularım'],
+  [/tutanak$/, 'Teslim tutanağı'], [/afis$/, 'Afiş'], [/^\/yonetim\/kvkk/, 'KVKK başvuruları'], [/^\/yonetim/, 'Yönetim'],
 ];
 
 /** Sayfa değişince sekme başlığını günceller, en üste çıkar ve ekran okuyucu odağını içeriğe taşır. */

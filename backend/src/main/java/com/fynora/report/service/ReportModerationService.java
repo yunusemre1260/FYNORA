@@ -42,6 +42,17 @@ public class ReportModerationService {
     private static final Pattern IBAN_PATTERN = Pattern.compile("(?i)\\bTR\\d{2}(?:\\s?\\d{4}){5}\\s?\\d{2}\\b");
     private static final Pattern ELEVEN_DIGITS = Pattern.compile("(?<!\\d)[1-9]\\d{10}(?!\\d)");
 
+    /** Metinlerden birinde telefon, e-posta, T.C. kimlik veya hesap numarası var mı? */
+    static boolean containsPersonalData(String... values) {
+        for (String value : values) {
+            if (value != null && (containsNationalId(value) || IBAN_PATTERN.matcher(value).find()
+                    || PHONE_PATTERN.matcher(value).find() || EMAIL_PATTERN.matcher(value).find())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean isSuspicious(String title, String description) {
         return firstViolation(title, description).isPresent();
     }

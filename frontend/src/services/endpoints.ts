@@ -1,9 +1,10 @@
+import { privacyNoticeVersion } from '../config/site';
 import { buildParams, del, get, patch, post, put } from './api';
-import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminPrivacyRequest, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, PrivacyOverview, PrivacyRequest, PrivacyRequestType, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
-  register: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/register', { fullName, email, password }),
+  register: (fullName: string, email: string, password: string) => post<AuthResponse>('/auth/register', { fullName, email, password, privacyNoticeVersion }),
   requestPasswordReset: (email: string) => post<void>('/auth/password-reset', { email }),
   verifyEmail: (token: string) => post<void>('/auth/verify-email', { token }),
   confirmPasswordReset: (token: string, newPassword: string) => post<void>('/auth/password-reset/confirm', { token, newPassword }),
@@ -15,6 +16,15 @@ export const profileApi = {
   resendVerification: () => post<void>('/users/me/verification-email'),
   update: (fullName: string) => put<Profile>('/users/me', { fullName }),
   changePassword: (currentPassword: string, newPassword: string) => put<void>('/users/me/password', { currentPassword, newPassword }),
+};
+export const privacyApi = {
+  overview: () => get<PrivacyOverview>('/users/me/privacy'),
+  noticeShown: () => post<void>('/users/me/privacy/notice', { version: privacyNoticeVersion }),
+  createRequest: (type: PrivacyRequestType, message: string) => post<PrivacyRequest>('/users/me/privacy/requests', { type, message }),
+  exportData: () => get<Record<string, unknown>>('/users/me/privacy/export'),
+  deleteAccount: (password: string) => post<void>('/users/me/delete', { password }),
+  adminList: (open: boolean) => get<AdminPrivacyRequest[]>('/admin/privacy-requests', { params: { open } }),
+  answer: (id: number, accepted: boolean, answer: string) => post<AdminPrivacyRequest>(`/admin/privacy-requests/${id}/answer`, { accepted, answer }),
 };
 export const statsApi = { get: () => get<AdminStats>('/admin/stats') };
 export const categoryApi = {

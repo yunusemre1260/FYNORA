@@ -94,7 +94,19 @@ public class OwnershipClaim extends BaseEntity {
     @Column(nullable = false)
     private long version;
 
+    /** İçindeki kişisel veri silindiyse dolu; satır bağlı kayıtlar için kalır. */
+    @Column(name = "anonymized_at")
+    private Instant anonymizedAt;
+
     public OwnershipClaim() {
+    }
+
+    public Instant getAnonymizedAt() {
+        return anonymizedAt;
+    }
+
+    public void setAnonymizedAt(Instant anonymizedAt) {
+        this.anonymizedAt = anonymizedAt;
     }
 
     public User getClaimant() {

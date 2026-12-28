@@ -46,7 +46,12 @@ class DerivedQueryValidationTest {
                 OwnershipClaimRepository.class,
                 ClaimEvidenceRepository.class,
                 HandoverRepository.class,
-                NotificationRepository.class);
+                NotificationRepository.class,
+                com.fynora.privacy.repository.AccessRecordRepository.class,
+                com.fynora.privacy.repository.DiscardedFileRepository.class,
+                com.fynora.privacy.repository.DisposalRecordRepository.class,
+                com.fynora.privacy.repository.PrivacyNoticeViewRepository.class,
+                com.fynora.privacy.repository.PrivacyRequestRepository.class);
     }
 
     @ParameterizedTest

@@ -17,6 +17,9 @@ $postgresId = '7e974b75-2ffb-4347-ae6f-d69bfeb5318c'
 $backendId = 'af6476ad-820e-4ee4-a592-15744a4cd526'
 $cliVersion = '5.91.2'
 $keep = 14
+# Bu gunden eski yedekler silinir (en yeni yedek her zaman kalir). 0: uygulanmaz.
+# Silinen kullanicinin verisi yedekte kaldigi icin sure KVKK politikasiyla belirlenmelidir; bkz. docs\KVKK.md.
+$maxAgeDays = 0
 $testDb = 'fynora_yedek_deneme'
 $nullFile = 'NUL'
 
@@ -181,6 +184,11 @@ function Test-Restore([string]$bin, [string]$dump) {
 function Remove-Old([string]$filter) {
   Get-ChildItem -Path $backupDir -Filter $filter -File | Sort-Object Name -Descending |
     Select-Object -Skip $keep | Remove-Item -Force
+  if ($maxAgeDays -gt 0) {
+    $limit = (Get-Date).AddDays(-$maxAgeDays)
+    Get-ChildItem -Path $backupDir -Filter $filter -File | Sort-Object Name -Descending |
+      Select-Object -Skip 1 | Where-Object { $_.LastWriteTime -lt $limit } | Remove-Item -Force
+  }
 }
 
 $temporary = @()
