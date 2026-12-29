@@ -37,6 +37,10 @@ public class ReportPhoto extends BaseEntity {
     @Column(length = 255)
     private String caption;
 
+    /** İlan listesindeki bulanık önizleme ({@code data:} adresi). Eski fotoğraflarda ve WEBP'de boştur. */
+    @Column(columnDefinition = "text")
+    private String preview;
+
     public ReportPhoto() {
     }
 
@@ -78,5 +82,13 @@ public class ReportPhoto extends BaseEntity {
 
     public void setCaption(String caption) {
         this.caption = caption;
+    }
+
+    public String getPreview() {
+        return preview;
+    }
+
+    public void setPreview(String preview) {
+        this.preview = preview;
     }
 }

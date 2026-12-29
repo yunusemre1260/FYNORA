@@ -84,6 +84,54 @@ class ReportModuleIntegrationTest {
     }
 
     @Test
+    void publicListCarriesOnlyTheBlurredPreviewOfTheFirstPhoto() throws Exception {
+        User owner = saveUser("user");
+        authenticate(owner);
+        Category electronics = categoryRepository.findByNameIgnoreCase("Elektronik").orElseThrow();
+        String marker = "SQLE" + UUID.randomUUID().toString().substring(0, 8);
+        ReportDetailResponse withPhotos = createPublished("Bulunan kulaklık " + marker, electronics);
+        ReportDetailResponse withoutPhoto = createPublished("Bulunan tablet " + marker, electronics);
+        photoService.upload(withPhotos.id(), png(java.awt.Color.RED), null);
+        photoService.upload(withPhotos.id(), png(java.awt.Color.BLUE), null);
+        SecurityContextHolder.clearContext();
+
+        var list = reportService.listPublic(
+                new ReportFilter(null, null, null, null, null, null, null, null, null, null, marker),
+                PageRequest.of(0, 20)).getContent();
+
+        assertThat(list).hasSize(2);
+        String preview = list.stream().filter(r -> r.id().equals(withPhotos.id())).findFirst().orElseThrow()
+                .previewImage();
+        assertThat(preview).startsWith("data:image/jpeg;base64,");
+        var image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(
+                java.util.Base64.getDecoder().decode(preview.substring(preview.indexOf(',') + 1))));
+        assertThat(Math.max(image.getWidth(), image.getHeight())).isEqualTo(20);
+        assertThat(new java.awt.Color(image.getRGB(5, 5)).getRed()).isGreaterThan(200);
+        assertThat(list.stream().filter(r -> r.id().equals(withoutPhoto.id())).findFirst().orElseThrow()
+                .previewImage()).isNull();
+    }
+
+    private ReportDetailResponse createPublished(String title, Category category) {
+        ReportDetailResponse report = reportService.create(new ReportCreateRequest(title,
+                "Kütüphane girişinde danışma bankosunun yanında bulundu.", category.getId(), null, ReportType.FOUND,
+                Instant.now().minus(Duration.ofHours(3)), "Merkez Kütüphane", null, null, null, null, null));
+        assertThat(report.status()).isEqualTo(ReportStatus.PUBLISHED);
+        return report;
+    }
+
+    private static org.springframework.mock.web.MockMultipartFile png(java.awt.Color color) throws Exception {
+        var image = new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 300; y++) {
+            for (int x = 0; x < 400; x++) {
+                image.setRGB(x, y, color.getRGB());
+            }
+        }
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", out);
+        return new org.springframework.mock.web.MockMultipartFile("file", "a.png", "image/png", out.toByteArray());
+    }
+
+    @Test
     void createSearchFilterAndAuthorizeReportsEndToEnd() throws Exception {
         User owner = saveUser("user");
         authenticate(owner);

@@ -13,6 +13,7 @@ import com.fynora.security.CurrentUserService;
 import com.fynora.storage.ImageMetadataCleaner;
 import com.fynora.storage.ImageTypeDetector;
 import com.fynora.storage.ImageTypeDetector.ImageType;
+import com.fynora.storage.PhotoPreview;
 import com.fynora.storage.StorageProperties;
 import com.fynora.storage.StorageService;
 import com.fynora.user.entity.User;
@@ -90,6 +91,7 @@ public class ReportPhotoService {
         photo.setContentType(type.contentType());
         photo.setDisplayOrder(nextOrder);
         photo.setCaption(validateCaption(caption));
+        photo.setPreview(PhotoPreview.of(content));
         try {
             // Hemen flush: veritabanı hatasında depolamaya yazılan dosya geri alınır.
             ReportPhoto saved = photoRepository.saveAndFlush(photo);

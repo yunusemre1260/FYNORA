@@ -66,7 +66,7 @@ class ReportControllerTest {
     void listPublicReports_isAccessibleWithoutAuthentication() throws Exception {
         ReportSummaryResponse summary = new ReportSummaryResponse(5L, ReportType.LOST, "Kayıp cüzdan",
                 1L, "Elektronik", null, null, null, null, "Derimod", "Siyah", "Kütüphane",
-                Instant.now(), ReportStatus.PUBLISHED, Instant.now(), Instant.now());
+                Instant.now(), ReportStatus.PUBLISHED, Instant.now(), Instant.now(), null);
         when(reportService.listPublic(any(), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(summary), PageRequest.of(0, 20), 1));
 

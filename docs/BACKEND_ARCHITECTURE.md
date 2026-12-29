@@ -54,6 +54,9 @@ sırasıyla uygulanır (tümü idempotent):
 4. `docs/migrations/2026-12-20_notification_module.sql`
 5. `docs/migrations/2026-12-21_notification_reliability.sql`
 6. `docs/migrations/2026-12-21_performance_index_cleanup.sql`
+7. `docs/migrations/2026-12-28_privacy_module.sql`
+8. `docs/migrations/2026-12-29_drop_user_phone.sql`
+9. `docs/migrations/2026-12-29_report_photo_preview.sql`
 
 Mevcut CHECK/FK/UNIQUE kısıtları korunur; canlı veri silinmez.
 

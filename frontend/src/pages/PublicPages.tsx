@@ -5,7 +5,7 @@ import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  ArrowRight, Calendar, CheckCircle2, ChevronLeft, Eye, EyeOff, Fingerprint, KeyRound,
+  ArrowRight, Calendar, CheckCircle2, ChevronLeft, Eye, EyeOff, Fingerprint, ImageOff, KeyRound,
   MapPin, PackageSearch, Search, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
 } from 'lucide-react';
 import { categoryApi, claimApi, reportApi } from '../services/endpoints';
@@ -173,6 +173,17 @@ export function HomePage() {
   );
 }
 
+/** Listede fotoğrafın kendisi gelmez; sunucunun ürettiği 20 piksellik önizleme gösterilir. */
+function CardPhoto({ src }: { src?: string | null }) {
+  if (!src) return <div className="grid h-36 place-items-center bg-ink-50 text-ink-300"><ImageOff className="h-6 w-6" aria-hidden="true" /></div>;
+  return (
+    <div className="relative h-36 overflow-hidden bg-ink-50">
+      <img src={src} alt="" className="h-full w-full scale-110 object-cover blur-md" />
+      <span className="absolute bottom-2.5 left-2.5 rounded-lg bg-ink-900/75 px-2 py-1 text-[11px] font-semibold text-white">Bulanık önizleme</span>
+    </div>
+  );
+}
+
 export function ReportsPage() {
   const [params, setParams] = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -197,6 +208,7 @@ export function ReportsPage() {
   };
   const setPage = (p: number) => { const next = new URLSearchParams(params); next.set('page', String(p)); setParams(next); };
   const activeType = params.get('type') ?? '';
+  const hasPreview = data?.content.some((r) => r.previewImage) ?? false;
 
   return (
     <div className="animate-rise">
@@ -242,6 +254,7 @@ export function ReportsPage() {
           {data.content.map((r, i) => (
             <Link key={r.id} to={`/ilanlar/${r.id}`} className={`card-interactive group flex flex-col overflow-hidden animate-rise delay-${(i % 3) + 1}`}>
               <div className={`h-1.5 w-full ${r.type === 'LOST' ? 'bg-coral' : 'bg-brand-600'}`} />
+              {hasPreview && <CardPhoto src={r.previewImage} />}
               <div className="flex flex-1 flex-col p-5">
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <span className={`badge ${r.type === 'LOST' ? 'bg-coral/10 text-coral' : 'bg-brand-50 text-brand-700'}`}>{reportTypeLabel(r.type)}</span>
@@ -252,10 +265,10 @@ export function ReportsPage() {
                 <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-400"><MapPin className="h-3.5 w-3.5" />{r.location}</p>
                 <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-400"><Calendar className="h-3.5 w-3.5" />Olay: {formatDay(r.incidentAt)}</p>
                 <div className="mt-4 flex flex-wrap gap-1.5 text-[11px] text-ink-600">{[r.brand, r.color, r.institutionName].filter(Boolean).map((v) => <span key={v} className="rounded-lg bg-ink-50 px-2 py-1">{v}</span>)}</div>
-                <div className="mt-5 flex items-center justify-between border-t border-ink-100 pt-4">
+                <div className="mt-auto pt-5"><div className="flex items-center justify-between border-t border-ink-100 pt-4">
                   <span className={`badge ${badgeForReportStatus(r.status)}`}>{reportStatusLabel[r.status]}</span>
                   <span className="flex items-center gap-1 text-xs font-bold text-brand-700">İncele<ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
-                </div>
+                </div></div>
               </div>
             </Link>
           ))}

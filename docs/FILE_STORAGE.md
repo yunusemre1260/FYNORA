@@ -46,6 +46,8 @@ Canlıda S3 uyumlu dosya deposu (Railway Bucket), geliştirmede yerel disk kulla
 
 ## Servis etme
 - Yayınlanmış ilanın fotoğrafı herkese açıktır.
+- Herkese açık ilan listesinde fotoğrafın kendisi değil, yüklemede üretilen en fazla 20 piksellik önizleme döner
+  (`previewImage`). Ayrıntı içermez, fotoğraf kaydıyla birlikte silinir. WEBP ve eski fotoğraflarda boştur.
 - Yayında olmayan ilanın fotoğrafı yalnızca ilan sahibi veya yetkili yöneticiye açıktır; diğerleri 404 alır.
 - Yanıtlarda `Content-Type`, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline` ve
   kısa süreli özel önbellek (`Cache-Control: private, max-age=600`) başlıkları gönderilir; dosya içeriği
@@ -70,5 +72,5 @@ Canlıda S3 uyumlu dosya deposu (Railway Bucket), geliştirmede yerel disk kulla
 
 ## Bilinen sınırlamalar
 - Yerel depolama tek sunucu içindir.
-- Görsel küçültülmez; konum gibi gizli fotoğraf bilgileri (EXIF) yüklemede temizlenir.
+- Saklanan görsel küçültülmez; konum gibi gizli fotoğraf bilgileri (EXIF) yüklemede temizlenir.
 - Yetim dosya temizleme için periyodik bir görev yoktur.

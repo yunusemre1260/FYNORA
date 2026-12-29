@@ -96,7 +96,7 @@ export default function AppLayout() {
               </div>
             </div>
           )}
-          <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 sm:py-9"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+          <main id="icerik" tabIndex={-1} className="focus-visible:ring-0 focus-visible:ring-offset-0 mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-8 sm:py-9"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
         </div>
       </div>
     );
@@ -147,7 +147,7 @@ export default function AppLayout() {
           </nav>
         )}
       </header>
-      <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+      <main id="icerik" tabIndex={-1} className="focus-visible:ring-0 focus-visible:ring-offset-0 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       <footer className="mt-20 border-t border-ink-100 bg-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           <div className="space-y-3"><Brand /><p className="max-w-xs text-sm leading-relaxed text-ink-400">Kaybettiyseniz arayın, bulduysanız bildirin.</p></div>

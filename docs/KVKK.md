@@ -6,7 +6,7 @@ Teknik uygulamayı anlatır; hukuki görüş değildir. **[HUKUK]** işaretli ma
 | Veri | Amaç | Zorunlu mu? | Kim erişir? | Nerede? | Hukuki sebep [HUKUK] | Silinme |
 |---|---|---|---|---|---|---|
 | Ad, e-posta, şifre özeti (BCrypt) | Hesap ve oturum | Evet | Kullanıcı; talep sahibinin adını yetkili yönetici | PostgreSQL (Railway); ad ve e-posta ayrıca Brevo | m. 5/2-c | Hesap silinince |
-| İlan metni, konum, fotoğraf | İlan ve eşleştirme | Metin ve konum evet, fotoğraf hayır | Yayındaysa herkes | PostgreSQL, Railway Bucket | m. 5/2-c | Hesap silinince veya süre dolunca |
+| İlan metni, konum, fotoğraf (ve listedeki 20 piksellik bulanık önizlemesi) | İlan ve eşleştirme | Metin ve konum evet, fotoğraf hayır | Yayındaysa herkes | PostgreSQL, Railway Bucket | m. 5/2-c | Hesap silinince veya süre dolunca |
 | Ayırt edici özellikler, gizli not | Eşleştirme (yalnızca ilki) ve doğrulama | Hayır | İlan sahibi, yetkili yönetici | PostgreSQL | m. 5/2-c, e | İlanla birlikte |
 | Sahiplik talebi ve kanıtlar | Gerçek sahibi belirlemek | Talep için evet, kanıt hayır | Talep sahibi, yetkili yönetici | PostgreSQL, Railway Bucket | m. 5/2-c, e | Hesap silinince veya süre dolunca |
 | Teslim kaydı, alanın adı | Teslimi ispat | Evet | Yönetici; hesabı silinen kişinin adı hiçbir ekranda görünmez | PostgreSQL | m. 5/2-e | Süre dolunca |

@@ -25,7 +25,9 @@ public record ReportSummaryResponse(
         Instant incidentAt,
         ItemReport.ReportStatus status,
         Instant createdAt,
-        Instant publishedAt) {
+        Instant publishedAt,
+        /** Bulanık önizleme; yalnızca herkese açık listede doldurulur. */
+        String previewImage) {
 
     public static ReportSummaryResponse of(ItemReport report) {
         Category category = report.getCategory();
@@ -47,6 +49,13 @@ public record ReportSummaryResponse(
                 report.getIncidentAt(),
                 report.getStatus(),
                 report.getCreatedAt(),
-                report.getPublishedAt());
+                report.getPublishedAt(),
+                null);
+    }
+
+    public ReportSummaryResponse withPreviewImage(String preview) {
+        return new ReportSummaryResponse(id, type, title, categoryId, categoryName, subCategoryId, subCategoryName,
+                institutionId, institutionName, brand, color, location, incidentAt, status, createdAt, publishedAt,
+                preview);
     }
 }

@@ -98,7 +98,7 @@ describe('account and campus features', () => {
     vi.spyOn(institutionApi, 'list').mockResolvedValue([{ id: 7, name: 'Tarsus Üniversitesi' }]);
     render(<MemoryRouter initialEntries={['/panel/ilan/yeni?type=FOUND&kurum=7']}><ReportFormPage /></MemoryRouter>);
     await waitFor(() => expect(screen.getByLabelText('Kurum')).toHaveValue('7'));
-    expect(screen.getByLabelText('İlan türü')).toHaveValue('FOUND');
+    expect(screen.getByRole('radio', { name: 'Bir eşya buldum' })).toBeChecked();
   });
 
   it('tells an approved claimant where to collect the item', async () => {

@@ -33,7 +33,9 @@ import jakarta.persistence.criteria.Predicate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -256,7 +258,13 @@ public class ReportService {
         if (filter.status() != null && filter.status() != ReportStatus.PUBLISHED) {
             return Page.empty(sanitized);
         }
-        return reportRepository.findAll(publicSpecification(filter), sanitized).map(ReportSummaryResponse::of);
+        Page<ItemReport> reports = reportRepository.findAll(publicSpecification(filter), sanitized);
+        Map<Long, String> previews = new HashMap<>();
+        if (reports.hasContent()) {
+            photoRepository.findPreviews(reports.map(ItemReport::getId).getContent())
+                    .forEach(row -> previews.putIfAbsent(row.getReportId(), row.getPreview()));
+        }
+        return reports.map(r -> ReportSummaryResponse.of(r).withPreviewImage(previews.get(r.getId())));
     }
 
     @Transactional(readOnly = true)
