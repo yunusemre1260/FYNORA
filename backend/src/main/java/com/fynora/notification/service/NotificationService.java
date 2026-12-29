@@ -2,6 +2,7 @@ package com.fynora.notification.service;
 
 import com.fynora.claim.entity.OwnershipClaim;
 import com.fynora.common.exception.ApiException;
+import com.fynora.institution.entity.Institution;
 import com.fynora.institution.entity.Institution.InstitutionStatus;
 import com.fynora.institution.entity.InstitutionMembership.InstitutionRole;
 import com.fynora.institution.repository.InstitutionMembershipRepository;
@@ -52,6 +53,13 @@ public class NotificationService {
     static final String REF_MATCH_SUGGESTION = "MatchSuggestion";
     static final String REF_OWNERSHIP_CLAIM = "OwnershipClaim";
     static final String REF_ITEM_REPORT = "ItemReport";
+    static final String REF_FLAGGED_REPORT = "FlaggedReport";
+    static final String REPORT_HIDDEN_TITLE = "İlanınız geçici olarak gizlendi";
+    static final String REPORT_HIDDEN_CONTENT = "Birden fazla kullanıcı ilanınızda kişisel bilgi veya uygunsuz içerik "
+            + "olduğunu bildirdi. Yetkili inceleyip karar verecek; sorun yoksa ilan yeniden yayınlanır.";
+    static final String REPORT_FLAGGED_TITLE = "Bildirilen ilan incelemenizi bekliyor";
+    static final String REPORT_FLAGGED_CONTENT = "Birden fazla kullanıcı bir ilanın sorunlu olduğunu bildirdi. "
+            + "İlanı inceleyip kararınızı verin.";
     static final String REF_PRIVACY_REQUEST = "PrivacyRequest";
     static final String REF_PRIVACY_ANSWER = "PrivacyAnswer";
     static final int MAX_PAGE_SIZE = 100;
@@ -227,6 +235,36 @@ public class NotificationService {
         }
     }
 
+    /** Kullanıcı bildirimleriyle gizlenen ilanın sahibine; kimin bildirdiği yazılmaz. */
+    @Transactional
+    public void notifyReportHidden(ItemReport report) {
+        renew(report.getReporter(), REPORT_HIDDEN_TITLE, REPORT_HIDDEN_CONTENT, REF_ITEM_REPORT, report.getId(),
+                "/panel/ilanlarim/" + report.getId());
+    }
+
+    /** Yeterli sayıda kullanıcının bildirdiği ilan, onu yöneten kişilerin önüne düşer. */
+    @Transactional
+    public void notifyReportFlagged(ItemReport report) {
+        for (User manager : managersOf(report.getInstitution())) {
+            renew(manager, REPORT_FLAGGED_TITLE, REPORT_FLAGGED_CONTENT, REF_FLAGGED_REPORT, report.getId(), null);
+        }
+    }
+
+    /** Aynı kayda ait önceki bildirimi yeniler; {@code mailPath} boşsa e-posta gönderilmez. */
+    private void renew(User recipient, String title, String content, String referenceType, Long referenceId,
+                       String mailPath) {
+        String type = NotificationType.SYSTEM.name();
+        int written = notificationRepository.replaceExisting(recipient.getId(), type, title, content, referenceType,
+                referenceId);
+        if (written == 0) {
+            written = notificationRepository.insertIfAbsent(recipient.getId(), type, title, content, referenceType,
+                    referenceId);
+        }
+        if (written > 0 && mailPath != null) {
+            events.publishEvent(new NotificationMailEvent(recipient.getId(), title, content, mailPath, false));
+        }
+    }
+
     /** Yeni KVKK başvurusu: yanıt süresi işlediği için süper yöneticilere e-postayla da duyurulur. */
     @Transactional
     public void notifyPrivacyRequestCreated(Long requestId) {
@@ -323,9 +361,13 @@ public class NotificationService {
      * filtre uygular (N+1 yok); SUSPENDED kullanıcılar ve STAFF/MEMBER rolleri hedeflenmez.
      */
     private List<User> managersForClaim(OwnershipClaim claim) {
+        return managersOf(claim.getInstitution());
+    }
+
+    private List<User> managersOf(Institution institution) {
         Map<Long, User> recipients = new LinkedHashMap<>();
-        if (claim.getInstitution() != null) {
-            Long institutionId = claim.getInstitution().getId();
+        if (institution != null) {
+            Long institutionId = institution.getId();
             for (User manager : membershipRepository.findActiveManagersByInstitutionId(
                     institutionId, InstitutionRole.INSTITUTION_MANAGER,
                     InstitutionStatus.ACTIVE, UserStatus.ACTIVE)) {

@@ -11,6 +11,7 @@ import com.fynora.privacy.repository.PrivacyNoticeViewRepository;
 import com.fynora.privacy.repository.PrivacyRequestRepository;
 import com.fynora.report.entity.ItemReport;
 import com.fynora.report.repository.ItemReportRepository;
+import com.fynora.report.repository.ReportFlagRepository;
 import com.fynora.security.AuthRateLimiter;
 import com.fynora.security.CurrentUserService;
 import com.fynora.user.entity.User;
@@ -36,6 +37,7 @@ public class PersonalDataExportService {
     private final NotificationRepository notificationRepository;
     private final PrivacyNoticeViewRepository noticeRepository;
     private final PrivacyRequestRepository requestRepository;
+    private final ReportFlagRepository flagRepository;
 
     public PersonalDataExportService(CurrentUserService currentUserService, AuthRateLimiter rateLimiter,
                                      ItemReportRepository reportRepository, OwnershipClaimRepository claimRepository,
@@ -43,7 +45,8 @@ public class PersonalDataExportService {
                                      HandoverRepository handoverRepository,
                                      NotificationRepository notificationRepository,
                                      PrivacyNoticeViewRepository noticeRepository,
-                                     PrivacyRequestRepository requestRepository) {
+                                     PrivacyRequestRepository requestRepository,
+                                     ReportFlagRepository flagRepository) {
         this.currentUserService = currentUserService;
         this.rateLimiter = rateLimiter;
         this.reportRepository = reportRepository;
@@ -53,6 +56,7 @@ public class PersonalDataExportService {
         this.notificationRepository = notificationRepository;
         this.noticeRepository = noticeRepository;
         this.requestRepository = requestRepository;
+        this.flagRepository = flagRepository;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +73,9 @@ public class PersonalDataExportService {
                         .map(view -> fields("surum", view.getVersion(), "gosterildi", view.getShownAt())).toList(),
                 "ilanlar", reportRepository.findByReporterId(id).stream().map(this::report).toList(),
                 "sahiplikTalepleri", claimRepository.findByClaimantId(id).stream().map(this::claim).toList(),
+                "bildirdiginizIlanlar", flagRepository.findByUserIdOrderByIdAsc(id).stream()
+                        .map(f -> fields("ilanNo", f.getItemReport().getId(), "sebep", f.getReason(),
+                                "sonuc", f.getStatus(), "tarih", f.getCreatedAt())).toList(),
                 "bildirimler", notificationRepository.findByRecipientId(id).stream()
                         .map(n -> fields("tarih", n.getCreatedAt(), "baslik", n.getTitle(), "icerik", n.getContent(),
                                 "okundu", n.isRead())).toList(),

@@ -55,6 +55,10 @@ class ReportControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private com.fynora.report.service.ReportFlagService flagService;
+    @MockitoBean
+    private com.fynora.report.service.ListingRules listingRules;
+    @MockitoBean
     private ReportService reportService;
 
     @MockitoBean

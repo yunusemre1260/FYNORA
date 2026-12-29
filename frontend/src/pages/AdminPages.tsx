@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, FolderTree, Plus, Printer, Sparkles, XCircle } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, Flag, FolderTree, Plus, Printer, Sparkles, XCircle } from 'lucide-react';
 import { categoryApi, claimApi, matchApi, reportApi, statsApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
-import type { AdminClaimDetail, AdminMatch, AdminStats, Category, ClaimSummary, MyReportDetail, Page, ReportSummary } from '../types/api';
-import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, formatDate, formatDay, handoverStatusLabel, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
+import type { AdminClaimDetail, AdminMatch, AdminStats, Category, ClaimSummary, FlaggedReport, MyReportDetail, Page, ReportFlag, ReportSummary } from '../types/api';
+import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, flagReasonLabel, formatDate, formatDay, handoverStatusLabel, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
 import ScoreBreakdown from '../components/ScoreBreakdown';
 import SecureImage from '../components/SecureImage';
@@ -38,6 +38,7 @@ export function AdminDashboardPage() {
           </Link>
         ))}
       </div>
+      {stats && stats.flaggedReports > 0 && <Link to="/yonetim/ilanlar" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-900 hover:border-amber-300"><span className="flex items-center gap-3"><Flag className="h-5 w-5 shrink-0" />Kullanıcıların bildirdiği {stats.flaggedReports} ilan kararınızı bekliyor.</span><ArrowRight className="h-4 w-4 shrink-0" /></Link>}
       {stats && (
         <>
           <dl className="card mt-6 grid gap-5 p-6 sm:grid-cols-4">
@@ -68,14 +69,34 @@ export function AdminPendingReportsPage() {
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [flagged, setFlagged] = useState<FlaggedReport[]>([]);
+  useEffect(() => { reportApi.adminFlagged().then(setFlagged).catch((e) => setError(errorMessage(e))); }, []);
   useEffect(() => {
     setLoading(true);
     reportApi.adminPending(page).then(setData).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
   }, [page]);
   return (
     <div className="animate-rise">
-      <PageHeader eyebrow="Moderasyon" title="İncelemede bekleyen ilanlar" description="Şüpheli içerik kurallarına takılan ilanları onaylayın, reddedin veya arşivleyin." />
+      <PageHeader eyebrow="Moderasyon" title="Kararınızı bekleyen ilanlar" description="Yalnızca otomatik kurallara takılan veya birden fazla kişinin bildirdiği ilanlar buraya düşer." />
       {error && <ErrorBox message={error} />}
+      {flagged.length > 0 && (
+        <section className="mb-9">
+          <h2 className="mb-3 font-display text-xl font-semibold">Kullanıcıların bildirdikleri</h2>
+          <div className="space-y-3">
+            {flagged.map(({ report: r, flagCount }) => (
+              <Link key={r.id} to={`/yonetim/ilanlar/${r.id}`} className="card flex flex-col gap-2 p-5 hover:border-brand-300 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="mb-1 flex gap-2"><span className="badge bg-ink-100 text-ink-600">{reportTypeLabel(r.type)}</span><span className="badge bg-amber-100 text-amber-900">{flagCount} kişi bildirdi</span></div>
+                  <h3 className="font-display text-lg font-semibold">{r.title}</h3>
+                  <p className="text-xs text-ink-500">Karar verene kadar yayında kalır · {r.location}</p>
+                </div>
+                <span className="text-sm font-semibold text-brand-700">İncele <ArrowRight className="inline h-3.5 w-3.5" /></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {flagged.length > 0 && <h2 className="mb-3 font-display text-xl font-semibold">İncelemede bekleyenler</h2>}
       {loading ? <Spinner /> : !data || data.content.length === 0 ? <EmptyState title="Bekleyen ilan yok" /> : (
         <div className="space-y-3">
           {data.content.map((r) => (
@@ -102,14 +123,20 @@ export function AdminReportDetailPage() {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => { reportApi.adminDetail(reportId).then(setDetail).catch((e) => setError(errorMessage(e))); }, [reportId]);
+  const [flags, setFlags] = useState<ReportFlag[]>([]);
+  const load = useCallback(() => {
+    Promise.all([reportApi.adminDetail(reportId), reportApi.adminFlags(reportId)])
+      .then(([d, f]) => { setDetail(d); setFlags(f); }).catch((e) => setError(errorMessage(e)));
+  }, [reportId]);
   useEffect(() => { load(); }, [load]);
   const moderate = async (action: 'approve' | 'reject' | 'archive') => {
     setBusy(true); setError('');
-    try { setDetail(await reportApi.moderate(reportId, action, note.trim() || undefined)); setNote(''); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+    try { setDetail(await reportApi.moderate(reportId, action, note.trim() || undefined)); setNote(''); setFlags(await reportApi.adminFlags(reportId)); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   if (!detail) return error ? <ErrorBox message={error} /> : <Spinner />;
   const r = detail.details;
+  const flagged = r.status === 'PUBLISHED' && flags.some((f) => f.status === 'OPEN');
+  const decidable = r.status === 'PENDING_REVIEW' || flagged;
   return (
     <div className="animate-rise">
       <Link to="/yonetim/ilanlar" className="mb-4 inline-block text-sm text-ink-400 hover:text-ink-800"><ChevronLeft className="mr-1 inline h-4 w-4" />Moderasyon kuyruğu</Link>
@@ -124,11 +151,20 @@ export function AdminReportDetailPage() {
           {r.photos.length > 0 && <div className="grid gap-3 sm:grid-cols-3">{r.photos.map((p) => <SecureImage key={p.id} url={p.url} alt={p.caption ?? r.title} className="h-32 w-full rounded-xl object-cover" linkToFull />)}</div>}
         </div>
         <div className="card h-fit space-y-4 p-6">
+          {flags.length > 0 && (
+            <section>
+              <h2 className="font-display text-lg font-semibold">Kullanıcı bildirimleri</h2>
+              <ul className="mt-2 divide-y divide-ink-100 text-sm">
+                {flags.map((f, i) => <li key={i} className="py-2.5"><p className="font-semibold">{flagReasonLabel[f.reason]}</p><p className="text-xs text-ink-500">{f.flaggedBy} · {formatDate(f.createdAt)}</p><p className="text-xs text-ink-500">{f.status === 'OPEN' ? 'Karar bekliyor' : f.status === 'UPHELD' ? 'Haklı bulundu' : 'Haksız bulundu'}{!f.counted && ' · Önceki bildirimleri haksız çıktığı için sayılmadı'}</p></li>)}
+              </ul>
+              <p className="mt-1 text-xs leading-relaxed text-ink-500">Sorun yok derseniz bekleyen bildirimler haksız sayılır ve ilan yayında kalır.</p>
+            </section>
+          )}
           <h2 className="font-display text-lg font-semibold">Moderasyon kararı</h2>
           <Field label="İnceleme notu (isteğe bağlı)"><textarea className="input min-h-24" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" disabled={busy || r.status !== 'PENDING_REVIEW'} onClick={() => moderate('approve')}><Check className="h-4 w-4" />Onayla</button>
-            <button className="btn-danger" disabled={busy || r.status !== 'PENDING_REVIEW'} onClick={() => moderate('reject')}><XCircle className="h-4 w-4" />Reddet</button>
+            <button className="btn-primary" disabled={busy || !decidable} onClick={() => moderate('approve')}><Check className="h-4 w-4" />{flagged ? 'Sorun yok' : 'Onayla'}</button>
+            <button className="btn-danger" disabled={busy || !decidable} onClick={() => moderate('reject')}><XCircle className="h-4 w-4" />{flagged ? 'Yayından kaldır' : 'Reddet'}</button>
             <button className="btn-outline" disabled={busy || r.status === 'ARCHIVED'} onClick={() => moderate('archive')}>Arşivle</button>
           </div>
         </div>

@@ -11,6 +11,7 @@ Teknik uygulamayı anlatır; hukuki görüş değildir. **[HUKUK]** işaretli ma
 | Sahiplik talebi ve kanıtlar | Gerçek sahibi belirlemek | Talep için evet, kanıt hayır | Talep sahibi, yetkili yönetici | PostgreSQL, Railway Bucket | m. 5/2-c, e | Hesap silinince veya süre dolunca |
 | Teslim kaydı, alanın adı | Teslimi ispat | Evet | Yönetici; hesabı silinen kişinin adı hiçbir ekranda görünmez | PostgreSQL | m. 5/2-e | Süre dolunca |
 | Bildirimler | Bilgilendirme | Evet | Kullanıcı | PostgreSQL | m. 5/2-c | Hesap silinince veya süre dolunca |
+| İlan bildirimi (bildiren, sebep, tarih) | Yalan ve uygunsuz ilanı, haksız bildirimi önlemek | Yalnızca bildirimde | Yetkili yönetici; ilan sahibi görmez | PostgreSQL | m. 5/2-f | Bildirenin hesabı veya ilan silinince |
 | IP adresi | Deneme sınırı | Evet | Kimse (yalnızca bellekte) | Sunucu belleği | m. 5/2-f | Kısa sürede kendiliğinden |
 | Yönetici erişim kaydı | Denetim | Evet | Veritabanı yöneticisi | PostgreSQL | m. 5/2-f, m. 12 | Süre dolunca |
 | Metin sürümü kaydı | Aydınlatmanın ispatı | Evet | Kullanıcı | PostgreSQL | m. 5/2-ç, m. 10 | Otomatik silinmez [HUKUK] |
@@ -40,6 +41,9 @@ Kod süre önermez. **Boş bırakılan süre uygulanmaz ve o türde hiçbir kay�
 Yedekler için öneri `scripts/backup-live.ps1` içinde `$maxAgeDays = 90`. Gerekçeler KVKK uyum raporundadır.
 
 Süre yazmak canlıda **kalıcı silme** başlatır: önce yedek alın. İş, sunucu her açıldıktan 2 dakika sonra ve ardından günde bir çalışır; her türde en fazla 200 kaydı işler. Yapılan imha `disposal_records` tablosuna yazılır. Uzun süredir girilmeyen hesaplar otomatik silinmez [HUKUK].
+
+## Otomatik sonuçlar
+Üç farklı kişi kişisel bilgi veya uygunsuz içerik bildirirse ilan karar verilene kadar gizlenir; ilan sahibine haber verilir ve son kararı yönetici verir. Üç bildirimi haksız bulunan kişinin sonraki bildirimleri eşiğe sayılmaz [HUKUK].
 
 ## Hesap silme
 Kullanıcı Profil sayfasından şifresiyle siler. Başkasının sonuçlanmamış talebi olan ilan varsa ve yönetici hesaplarında silme durdurulur. Tamamlanmış teslim varsa talep içeriği silinir, teslim kaydı ve alanın adı kalır.

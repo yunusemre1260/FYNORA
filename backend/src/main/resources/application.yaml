@@ -68,6 +68,12 @@ fynora:
       secret-access-key: ${FYNORA_S3_SECRET_ACCESS_KEY:}
       path-style: ${FYNORA_S3_PATH_STYLE:false}
 
+  # Yalan ilani zorlastiran kurallar. Yerelde e-posta gonderilmedigi icin kapali; canlida application-prod.yaml acar.
+  listing:
+    verified-email-required: ${FYNORA_LISTING_VERIFIED_EMAIL:false}
+    # Bir kisinin 24 saatte verebilecegi ilan sayisi; 0 sinirsiz. Kurum yoneticileri sinira girmez.
+    daily-limit: ${FYNORA_LISTING_DAILY_LIMIT:0}
+
   # Saklama sureleri (gun). BOS BIRAKILAN SURE UYGULANMAZ, o turde hicbir kayit kendiliginden silinmez.
   # Sureler hukuki degerlendirmeyle belirlenmelidir; bkz. docs/KVKK.md.
   retention:

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronLeft, PackageSearch, Search, Upload, X } from 'lucide-react';
 import { categoryApi, institutionApi, reportApi } from '../services/endpoints';
 import { errorMessage } from '../services/api';
-import type { Category, InstitutionOption, ReportPayload } from '../types/api';
+import type { ListingAllowance, Category, InstitutionOption, ReportPayload } from '../types/api';
+import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { formatDate, fromLocalInput, toLocalInput } from '../utils/format';
 import { ErrorBox, Field, FILE_SAFETY_ERROR, FileSafetyCheck, PageHeader, Spinner } from '../components/ui';
 
@@ -67,6 +68,9 @@ export default function ReportFormPage() {
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [allowance, setAllowance] = useState<ListingAllowance | null>(null);
+  // Form boşuna doldurulmasın diye baştan sorulur; yanıt alınamazsa kuralı yine sunucu uygular.
+  useEffect(() => { if (!editing) reportApi.allowance().then(setAllowance).catch(() => undefined); }, [editing]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // Adım adreste tutulur: telefonun geri tuşu formu kapatmak yerine önceki adıma döner.
   // Sayfa yenilenirse yazılanlar kaybolduğu için ilk adımdan başlanır.
@@ -168,6 +172,17 @@ export default function ReportFormPage() {
       setSaving(false);
     }
   };
+
+  if (allowance?.emailVerificationNeeded || allowance?.nextAt) {
+    return (
+      <div className="mx-auto max-w-3xl animate-rise">
+        <PageHeader eyebrow="Yeni İlan" title={allowance.emailVerificationNeeded ? 'Önce e-postanızı doğrulayın' : 'Bugünkü ilan sınırına ulaştınız'} />
+        {allowance.emailVerificationNeeded
+          ? <><p className="mb-5 text-ink-600">Yalan ilanları önlemek için ilan vermeden önce e-posta adresinizi bir kez doğrulamanız gerekiyor.</p><VerifyEmailNotice /></>
+          : <p className="card p-6 text-ink-600">Bir kişi 24 saatte en fazla {allowance.dailyLimit} ilan verebilir. Yeni ilanı {formatDate(allowance.nextAt)} sonrasında verebilirsiniz. Mevcut ilanlarınızı <Link className="link underline" to="/panel/ilanlarim">İlanlarım</Link> sayfasından düzenleyebilirsiniz.</p>}
+      </div>
+    );
+  }
 
   const visible = (n: number) => editing || step === n;
   const lost = form.type === 'LOST';

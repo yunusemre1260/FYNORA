@@ -1,6 +1,6 @@
 import { privacyNoticeVersion } from '../config/site';
 import { buildParams, del, get, patch, post, put } from './api';
-import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminPrivacyRequest, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, InstitutionOption, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, PrivacyOverview, PrivacyRequest, PrivacyRequestType, ReportDetail, ReportPayload, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminPrivacyRequest, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, FlagReason, FlaggedReport, InstitutionOption, ListingAllowance, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, PrivacyOverview, PrivacyRequest, PrivacyRequestType, ReportDetail, ReportFlag, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
@@ -48,6 +48,10 @@ export const reportApi = {
   detail: (id: number) => get<ReportDetail>(`/reports/${id}`),
   create: (body: ReportPayload) => post<ReportDetail>('/reports', body),
   update: (id: number, body: ReportPayload) => put<ReportDetail>(`/reports/${id}`, body),
+  allowance: () => get<ListingAllowance>('/reports/my/allowance'),
+  flag: (id: number, reason: FlagReason) => post<void>(`/reports/${id}/flags`, { reason }),
+  adminFlagged: () => get<FlaggedReport[]>('/admin/reports/flagged'),
+  adminFlags: (id: number) => get<ReportFlag[]>(`/admin/reports/${id}/flags`),
   close: (id: number) => patch<ReportDetail>(`/reports/${id}/close`),
   my: (page = 0, size = 12) => get<Page<ReportSummary>>('/reports/my', { params: { page, size, sort: 'createdAt,DESC' } }),
   myDetail: (id: number) => get<MyReportDetail>(`/reports/my/${id}`),

@@ -16,6 +16,7 @@ import com.fynora.privacy.repository.DisposalRecordRepository;
 import com.fynora.privacy.repository.PrivacyRequestRepository;
 import com.fynora.report.entity.ItemReport;
 import com.fynora.report.repository.ItemReportRepository;
+import com.fynora.report.repository.ReportFlagRepository;
 import com.fynora.security.AuthRateLimiter;
 import com.fynora.security.CurrentUserService;
 import com.fynora.user.entity.User;
@@ -53,6 +54,7 @@ public class AccountDeletionService {
     private final PrivacyRequestRepository requestRepository;
     private final DisposalRecordRepository disposalRepository;
     private final PersonalDataEraser eraser;
+    private final ReportFlagRepository flagRepository;
 
     public AccountDeletionService(CurrentUserService currentUserService, UserRepository userRepository,
                                   PasswordEncoder passwordEncoder, AuthRateLimiter rateLimiter,
@@ -63,7 +65,8 @@ public class AccountDeletionService {
                                   NotificationRepository notificationRepository,
                                   PasswordResetTokenRepository tokenRepository,
                                   PrivacyRequestRepository requestRepository,
-                                  DisposalRecordRepository disposalRepository, PersonalDataEraser eraser) {
+                                  DisposalRecordRepository disposalRepository, PersonalDataEraser eraser,
+                                  ReportFlagRepository flagRepository) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -79,6 +82,7 @@ public class AccountDeletionService {
         this.requestRepository = requestRepository;
         this.disposalRepository = disposalRepository;
         this.eraser = eraser;
+        this.flagRepository = flagRepository;
     }
 
     @Transactional
@@ -118,6 +122,7 @@ public class AccountDeletionService {
             eraser.eraseClaim(claim);
         }
         reports.forEach(eraser::eraseReport);
+        flagRepository.deleteAllInBatch(flagRepository.findByUserIdOrderByIdAsc(userId));
 
         notificationRepository.deleteAllInBatch(notificationRepository.findByRecipientId(userId));
         tokenRepository.deleteForUserAndExpired(userId, Instant.now());

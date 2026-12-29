@@ -80,6 +80,8 @@ public class ReportService {
     private final MatchDispatcher matchDispatcher;
     private final OwnershipClaimRepository claimRepository;
     private final NotificationService notificationService;
+    private final ListingRules listingRules;
+    private final ReportFlagService flagService;
 
     public ReportService(ItemReportRepository reportRepository,
                          ReportPhotoRepository photoRepository,
@@ -90,7 +92,8 @@ public class ReportService {
                          CurrentUserService currentUserService,
                          MatchDispatcher matchDispatcher,
                          OwnershipClaimRepository claimRepository,
-                         NotificationService notificationService) {
+                         NotificationService notificationService,
+                         ListingRules listingRules, ReportFlagService flagService) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.categoryService = categoryService;
@@ -101,6 +104,8 @@ public class ReportService {
         this.matchDispatcher = matchDispatcher;
         this.claimRepository = claimRepository;
         this.notificationService = notificationService;
+        this.listingRules = listingRules;
+        this.flagService = flagService;
     }
 
     // --- Oluşturma ---
@@ -108,6 +113,7 @@ public class ReportService {
     @Transactional
     public ReportDetailResponse create(ReportCreateRequest request) {
         User reporter = currentUserService.requireCurrentUser();
+        listingRules.assertCanCreate(reporter);
         Instant incidentAt = validateIncidentAt(request.incidentAt());
         Category category = categoryService.requireUsableCategory(request.categoryId());
         Category subCategory = resolveSubCategory(request.subCategoryId(), category);
@@ -165,9 +171,12 @@ public class ReportService {
                 request.color(), request.model(), request.distinguishingFeatures());
         // Kurum ve ilan sahibi bu istekle değiştirilemez.
 
+        flagService.contentChanged(id);
         // İçerik değişti: yayında/incelemedeki ilanlar yeniden ön incelemeden geçirilir.
         if (report.getStatus() == ReportStatus.PUBLISHED || report.getStatus() == ReportStatus.PENDING_REVIEW) {
-            Optional<String> violation = violationOf(report);
+            Optional<String> violation = violationOf(report).or(() -> flagService.isHeld(report)
+                    ? Optional.of(ReportFlagService.HIDDEN_NOTE + " İlan sahibi içeriği güncelledi.")
+                    : Optional.empty());
             if (violation.isPresent()) {
                 report.setStatus(ReportStatus.PENDING_REVIEW);
                 report.setPublishedAt(null);
@@ -220,6 +229,7 @@ public class ReportService {
         }
         assertNoApprovedClaim(report);
         report.setStatus(ReportStatus.ARCHIVED);
+        flagService.decide(id, true);
         matchDispatcher.reportWithdrawn(report.getId());
         return privateDetailOf(report);
     }
@@ -317,14 +327,22 @@ public class ReportService {
     @Transactional
     public MyReportDetailResponse approve(Long id, String note) {
         User user = currentUserService.requireCurrentUser();
-        ItemReport report = findReport(id);
+        ItemReport report = lockReport(id);
         accessService.assertCanManageReport(user, report);
-        if (report.getStatus() != ReportStatus.PENDING_REVIEW) {
-            throw ApiException.conflict("Yalnızca inceleme bekleyen ilanlar onaylanabilir.");
+        boolean flagged = report.getStatus() == ReportStatus.PUBLISHED && flagService.hasOpen(id);
+        if (report.getStatus() != ReportStatus.PENDING_REVIEW && !flagged) {
+            throw ApiException.conflict("Yalnızca inceleme bekleyen veya bildirilen ilanlar onaylanabilir.");
+        }
+        flagService.decide(id, false);
+        report.setModerationNote(trimToNull(note));
+        if (flagged) {
+            return privateDetailOf(report);
         }
         report.setStatus(ReportStatus.PUBLISHED);
-        report.setPublishedAt(Instant.now());
-        report.setModerationNote(trimToNull(note));
+        // Bildirimle gizlenen ilan geri açılınca listenin başına taşınmaz.
+        if (report.getPublishedAt() == null) {
+            report.setPublishedAt(Instant.now());
+        }
         matchDispatcher.reportPublished(report.getId());
         notifyReviewed(report, user, true);
         return privateDetailOf(report);
@@ -333,11 +351,14 @@ public class ReportService {
     @Transactional
     public MyReportDetailResponse reject(Long id, String note) {
         User user = currentUserService.requireCurrentUser();
-        ItemReport report = findReport(id);
+        ItemReport report = lockReport(id);
         accessService.assertCanManageReport(user, report);
-        if (report.getStatus() != ReportStatus.PENDING_REVIEW) {
-            throw ApiException.conflict("Yalnızca inceleme bekleyen ilanlar reddedilebilir.");
+        if (report.getStatus() != ReportStatus.PENDING_REVIEW
+                && !(report.getStatus() == ReportStatus.PUBLISHED && flagService.hasOpen(id))) {
+            throw ApiException.conflict("Yalnızca inceleme bekleyen veya bildirilen ilanlar reddedilebilir.");
         }
+        assertNoApprovedClaim(report);
+        flagService.decide(id, true);
         report.setStatus(ReportStatus.REJECTED);
         report.setPublishedAt(null);
         report.setModerationNote(trimToNull(note));

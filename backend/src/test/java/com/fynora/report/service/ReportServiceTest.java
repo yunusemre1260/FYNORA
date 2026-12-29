@@ -73,6 +73,11 @@ class ReportServiceTest {
     @Mock
     private com.fynora.notification.service.NotificationService notificationService;
 
+    @Mock
+    private ListingRules listingRules;
+    @Mock
+    private ReportFlagService flagService;
+
     private ReportService reportService;
 
     @BeforeEach
@@ -80,7 +85,7 @@ class ReportServiceTest {
         InstitutionAccessService accessService = new InstitutionAccessService(membershipRepository);
         reportService = new ReportService(reportRepository, photoRepository, categoryService,
                 institutionRepository, accessService, new ReportModerationService(), currentUserService,
-                matchDispatcher, claimRepository, notificationService);
+                matchDispatcher, claimRepository, notificationService, listingRules, flagService);
         lenient().when(photoRepository.findByItemReportIdOrderByDisplayOrderAsc(anyLong())).thenReturn(List.of());
     }
 

@@ -69,7 +69,9 @@ public class PersonalDataEraser {
     public void eraseReport(ItemReport report) {
         Long id = report.getId();
         discard(report.getPhotos().stream().map(ReportPhoto::getStorageKey).toList());
-        update("delete from Notification n where n.referenceType = 'ItemReport' and n.referenceId = :id", id);
+        update("delete from Notification n where n.referenceType in ('ItemReport', 'FlaggedReport') "
+                + "and n.referenceId = :id", id);
+        update("delete from ReportFlag f where f.itemReport.id = :id", id);
         if (claimRepository.findByItemReportId(id).isEmpty()) {
             // Toplu sorgu yerine tek tek: aynı işlemde yüklenmiş eşleşme veya talep silinen ilana bağlı kalmasın.
             for (MatchSuggestion match : entityManager.createQuery("select m from MatchSuggestion m "

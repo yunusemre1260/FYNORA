@@ -87,10 +87,14 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 ## Yönetim / Moderasyon
 | Method | URL | Yetki | Açıklama |
 |---|---|---|---|
+| GET | `/api/reports/my/allowance` | Giriş yapmış kullanıcı | Şu an ilan verebilir mi (e-posta doğrulaması, günlük sınır) |
+| POST | `/api/reports/{id}/flags` | E-postası doğrulanmış kullanıcı | İlanı bildirir: `{reason: FAKE \| PERSONAL_DATA \| INAPPROPRIATE}` |
+| GET | `/api/admin/reports/flagged` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | En az 3 kişinin bildirdiği, yayındaki ilanlar |
+| GET | `/api/admin/reports/{id}/flags` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | İlanın bildirimleri ve bildirenler |
 | GET | `/api/admin/reports/pending` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | `PENDING_REVIEW` kuyruğu (sayfalı) |
 | GET | `/api/admin/reports/{id}` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Detay (gizli detay ve modereasyon notu dahil) |
-| PATCH | `/api/admin/reports/{id}/approve` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Onay → `PUBLISHED`; opsiyonel `{note}` |
-| PATCH | `/api/admin/reports/{id}/reject` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Red → `REJECTED`; opsiyonel `{note}` |
+| PATCH | `/api/admin/reports/{id}/approve` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Onay → `PUBLISHED`; bildirilen yayındaki ilanda bildirimleri kapatır; opsiyonel `{note}` |
+| PATCH | `/api/admin/reports/{id}/reject` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Red → `REJECTED`; bildirilen yayındaki ilanda da çalışır; opsiyonel `{note}` |
 | PATCH | `/api/admin/reports/{id}/archive` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Arşivle → `ARCHIVED` |
 
 ## Bildirimler

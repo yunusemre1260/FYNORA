@@ -8,6 +8,7 @@ import com.fynora.report.entity.ItemReport;
 import com.fynora.report.entity.ItemReport.ReportStatus;
 import com.fynora.report.entity.ReportPhoto;
 import com.fynora.report.repository.ItemReportRepository;
+import com.fynora.report.repository.ReportFlagRepository;
 import com.fynora.report.repository.ReportPhotoRepository;
 import com.fynora.security.CurrentUserService;
 import com.fynora.storage.ImageMetadataCleaner;
@@ -46,19 +47,21 @@ public class ReportPhotoService {
     private final StorageProperties storageProperties;
     private final InstitutionAccessService accessService;
     private final CurrentUserService currentUserService;
+    private final ReportFlagRepository flagRepository;
 
     public ReportPhotoService(ItemReportRepository reportRepository,
                               ReportPhotoRepository photoRepository,
                               StorageService storageService,
                               StorageProperties storageProperties,
                               InstitutionAccessService accessService,
-                              CurrentUserService currentUserService) {
+                              CurrentUserService currentUserService, ReportFlagRepository flagRepository) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.storageService = storageService;
         this.storageProperties = storageProperties;
         this.accessService = accessService;
         this.currentUserService = currentUserService;
+        this.flagRepository = flagRepository;
     }
 
     @Transactional
@@ -95,6 +98,7 @@ public class ReportPhotoService {
         try {
             // Hemen flush: veritabanı hatasında depolamaya yazılan dosya geri alınır.
             ReportPhoto saved = photoRepository.saveAndFlush(photo);
+            flagRepository.markDecidedStale(reportId);
             return PhotoResponse.of(saved);
         } catch (RuntimeException e) {
             storageService.delete(storageKey);

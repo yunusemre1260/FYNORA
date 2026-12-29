@@ -62,7 +62,15 @@ public class AdminStatsService {
                 returned,
                 handled == 0 ? null : (int) Math.round(100.0 * returned / handled),
                 topLostCategories(all, ids),
-                longestWaiting(all, ids));
+                longestWaiting(all, ids),
+                entityManager.createQuery("select count(x) from ItemReport x where x.status = :status"
+                                + " and (select count(f) from ReportFlag f where f.itemReport = x and f.status = OPEN"
+                                + " and f.counted = true) >= :threshold" + SCOPE, Long.class)
+                        .setParameter("status", ReportStatus.PUBLISHED)
+                        .setParameter("threshold", (long) ReportFlagService.THRESHOLD)
+                        .setParameter("allInstitutions", all)
+                        .setParameter("institutionIds", ids)
+                        .getSingleResult());
     }
 
     private long countReports(ReportType type, boolean all, List<Long> ids) {

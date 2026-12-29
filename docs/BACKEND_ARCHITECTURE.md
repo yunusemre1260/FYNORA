@@ -57,6 +57,7 @@ sırasıyla uygulanır (tümü idempotent):
 7. `docs/migrations/2026-12-28_privacy_module.sql`
 8. `docs/migrations/2026-12-29_drop_user_phone.sql`
 9. `docs/migrations/2026-12-29_report_photo_preview.sql`
+10. `docs/migrations/2026-12-30_report_flags.sql`
 
 Mevcut CHECK/FK/UNIQUE kısıtları korunur; canlı veri silinmez.
 

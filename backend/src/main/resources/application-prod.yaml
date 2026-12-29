@@ -20,6 +20,10 @@ fynora:
   # frontend/src/config/site.ts icindeki registrationOpen degerini de true yapip yayinlayin.
   registration-open: ${FYNORA_REGISTRATION_OPEN:false}
 
+  listing:
+    verified-email-required: ${FYNORA_LISTING_VERIFIED_EMAIL:true}
+    daily-limit: ${FYNORA_LISTING_DAILY_LIMIT:3}
+
   security:
     # Railway kenar sunucusu bu basligi ziyaretcinin gercek IP adresiyle kendisi yazar.
     client-ip-header: X-Real-IP

@@ -11,7 +11,7 @@ export const dataController = {
  * Aydınlatma metninin sürümü (yayımlandığı tarih). Metin veya yukarıdaki bilgiler her değiştiğinde güncelleyin:
  * kimin hangi metni ne zaman gördüğü bu değerle kaydedilir ve kullanıcılara yeni metin panelde duyurulur.
  */
-export const privacyNoticeVersion = '2026-12-29';
+export const privacyNoticeVersion = '2026-12-30';
 
 /** Yeni hesap açılabilir mi? Asıl engel sunucudadır (FYNORA_REGISTRATION_OPEN); ikisi birlikte değiştirilmelidir. */
 export const registrationOpen = false;

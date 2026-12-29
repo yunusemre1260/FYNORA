@@ -13,6 +13,7 @@ export function targetOf(n: Notification): string | null {
   if (n.referenceType === 'PrivacyRequest') return '/yonetim/kvkk';
   if (n.referenceType === 'PrivacyAnswer') return '/panel/kvkk';
   if (n.referenceType === 'MatchSuggestion') return '/panel/ilanlarim';
+  if (n.referenceType === 'FlaggedReport') return n.referenceId ? `/yonetim/ilanlar/${n.referenceId}` : null;
   if (n.referenceType === 'ItemReport') return n.referenceId ? `/panel/ilanlarim/${n.referenceId}` : null;
   if (n.referenceType !== 'OwnershipClaim' || !n.referenceId) return null;
   const forManager = n.type === 'CLAIM_CREATED' || n.type === 'CLAIM_SUBMITTED' || n.type === 'CLAIM_CANCELLED';

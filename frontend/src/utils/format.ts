@@ -1,4 +1,4 @@
-import type { PrivacyRequestType,  ClaimStatus, MatchStatus, ReportStatus, ReportType } from '../types/api';
+import type { FlagReason, PrivacyRequestType,  ClaimStatus, MatchStatus, ReportStatus, ReportType } from '../types/api';
 
 export const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 export const formatDay = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium' }).format(new Date(value)) : '—';
@@ -12,6 +12,7 @@ export const fromLocalInput = (value: string) => new Date(value).toISOString();
 export const reportTypeLabel = (type: ReportType) => type === 'LOST' ? 'Kayıp' : 'Buluntu';
 export const reportStatusLabel: Record<ReportStatus, string> = { PENDING_REVIEW: 'İncelemede', PUBLISHED: 'Yayında', REJECTED: 'Reddedildi', CLOSED: 'Kapatıldı', ARCHIVED: 'Arşivlendi' };
 export const matchStatusLabel: Record<MatchStatus, string> = { PENDING: 'Öneri', ACCEPTED: 'Kabul edildi', REJECTED: 'Reddedildi', EXPIRED: 'Süresi doldu' };
+export const flagReasonLabel: Record<FlagReason, string> = { FAKE: 'İlan gerçek değil', PERSONAL_DATA: 'Kişisel bilgi görünüyor', INAPPROPRIATE: 'Uygunsuz içerik var' };
 export const claimStatusLabel: Record<ClaimStatus, string> = { PENDING: 'Bekliyor', APPROVED: 'Onaylandı', REJECTED: 'Reddedildi', CANCELLED: 'İptal edildi', COMPLETED: 'Tamamlandı' };
 export const handoverStatusLabel = (status: string) => status === 'COMPLETED' ? 'Tamamlandı' : status === 'CANCELLED' ? 'İptal edildi' : status;
 

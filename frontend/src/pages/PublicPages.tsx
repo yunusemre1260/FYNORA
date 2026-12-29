@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { Category, Page, ReportDetail as ReportDetailType, ReportSummary } from '../types/api';
 import { badgeForReportStatus, formatDay, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
+import ReportFlagBox from '../components/ReportFlagBox';
 import SecureImage from '../components/SecureImage';
 import SectionNav, { type PageSection } from '../components/SectionNav';
 
@@ -344,6 +345,7 @@ export function ReportDetailPage() {
                 )}
               </div>
             )}
+            {report.status === 'PUBLISHED' && <ReportFlagBox reportId={report.id} />}
           </aside>
         </div>
       </div>

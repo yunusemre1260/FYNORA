@@ -64,7 +64,8 @@ class ReportPhotoServiceTest {
     void setUp() {
         StorageProperties properties = new StorageProperties(Path.of("target/test-uploads"), DataSize.ofBytes(1024), 2);
         photoService = new ReportPhotoService(reportRepository, photoRepository, storageService, properties,
-                new InstitutionAccessService(membershipRepository), currentUserService);
+                new InstitutionAccessService(membershipRepository), currentUserService,
+                org.mockito.Mockito.mock(com.fynora.report.repository.ReportFlagRepository.class));
         lenient().when(storageService.store(any(), anyString())).thenReturn("2026/12/generated.jpg");
     }
 

@@ -14,7 +14,9 @@ public record AdminStatsResponse(
         /** Teslim edilenlerin, teslim edilen ve hâlâ bekleyen buluntulara oranı (0-100); kayıt yoksa null. */
         Integer returnRatePercent,
         List<CategoryCount> topLostCategories,
-        List<WaitingItem> longestWaiting) {
+        List<WaitingItem> longestWaiting,
+        /** Yeterli sayıda kullanıcının bildirdiği, yayındaki ilanlar. */
+        long flaggedReports) {
 
     public record CategoryCount(String name, long count) {
     }

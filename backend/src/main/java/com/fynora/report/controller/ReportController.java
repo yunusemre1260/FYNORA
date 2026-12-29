@@ -5,9 +5,12 @@ import com.fynora.report.dto.MyReportDetailResponse;
 import com.fynora.report.dto.ReportCreateRequest;
 import com.fynora.report.dto.ReportDetailResponse;
 import com.fynora.report.dto.ReportFilter;
+import com.fynora.report.dto.ReportFlagDtos.FlagRequest;
 import com.fynora.report.dto.ReportSummaryResponse;
 import com.fynora.report.dto.ReportUpdateRequest;
 import com.fynora.report.entity.ItemReport;
+import com.fynora.report.service.ListingRules;
+import com.fynora.report.service.ReportFlagService;
 import com.fynora.report.service.ReportService;
 import jakarta.validation.Valid;
 import java.time.Instant;
@@ -37,9 +40,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReportController {
 
     private final ReportService reportService;
+    private final ReportFlagService flagService;
+    private final ListingRules listingRules;
 
-    public ReportController(ReportService reportService) {
+    public ReportController(ReportService reportService, ReportFlagService flagService, ListingRules listingRules) {
         this.reportService = reportService;
+        this.flagService = flagService;
+        this.listingRules = listingRules;
     }
 
     /** Herkese açık ilan arama/listeleme (yalnızca PUBLISHED ilanlar). */
@@ -80,6 +87,19 @@ public class ReportController {
     @GetMapping("/{id}")
     public ApiResponse<ReportDetailResponse> detail(@PathVariable Long id) {
         return ApiResponse.ok(reportService.getPublicDetail(id));
+    }
+
+    /** Kullanıcı şu an ilan verebilir mi (e-posta doğrulaması ve günlük sınır)? */
+    @GetMapping("/my/allowance")
+    public ApiResponse<ListingRules.Allowance> allowance() {
+        return ApiResponse.ok(listingRules.myAllowance());
+    }
+
+    /** Yayındaki ilanı sorunlu olarak bildirir. */
+    @PostMapping("/{id}/flags")
+    public ApiResponse<Void> flag(@PathVariable Long id, @Valid @RequestBody FlagRequest request) {
+        flagService.flag(id, request.reason());
+        return ApiResponse.ok("Bildiriminiz kaydedildi.", null);
     }
 
     @PostMapping

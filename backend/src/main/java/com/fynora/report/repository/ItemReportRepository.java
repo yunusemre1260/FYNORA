@@ -26,6 +26,12 @@ public interface ItemReportRepository extends JpaRepository<ItemReport, Long>, J
 
     List<ItemReport> findByReporterId(Long reporterId);
 
+    /** Kullanıcının verilen andan sonra oluşturduğu ilanların zamanları, en eskisi önce. */
+    @Query("select r.createdAt from ItemReport r where r.reporter.id = :reporterId and r.createdAt > :since "
+            + "order by r.createdAt")
+    List<java.time.Instant> findCreationTimes(@Param("reporterId") Long reporterId,
+                                              @Param("since") java.time.Instant since);
+
     @Override
     @EntityGraph(attributePaths = {"category", "subCategory", "institution"})
     Page<ItemReport> findAll(Specification<ItemReport> specification, Pageable pageable);

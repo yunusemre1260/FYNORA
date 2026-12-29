@@ -26,6 +26,7 @@ export function PrivacyPage() {
             <li><b>Sahiplik talebi</b> (açıklama, doğrulama bilgileri, kanıtlar): eşyanın gerçek sahibini belirlemek için. Sebep: m. 5/2-c ve bir hakkın tesisi veya korunması (m. 5/2-e).</li>
             <li><b>Teslim</b> (teslim eden ve alan kişi, tarih, onay kodu): teslimi kanıtlayabilmek için. Sebep: m. 5/2-e.</li>
             <li><b>Bildirimler:</b> ilan ve taleplerinizdeki gelişmeleri haber vermek için. E-posta bildirimlerini profilinizden kapatabilirsiniz. Sebep: m. 5/2-c.</li>
+            <li><b>İlan bildirimi</b> (bildirdiğiniz ilan, seçtiğiniz sebep ve tarih): yalan veya uygunsuz ilanları ve kötüye kullanımı önlemek için. Sebep: meşru menfaat (m. 5/2-f).</li>
             <li><b>Güvenlik</b> (kısa süre bellekte tutulan IP adresi, yönetici erişim kayıtları): hesapları ve kayıtları korumak için. Sebep: meşru menfaat (m. 5/2-f).</li>
           </ul>
           <p>Verileriniz sitedeki formlarla elektronik ortamda toplanır. T.C. kimlik numarası, adres, telefon veya doğum tarihi istemiyoruz. Şu an açık rızaya dayanan bir işlem yoktur; bu nedenle sizden açık rıza istenmez.</p>
@@ -33,12 +34,12 @@ export function PrivacyPage() {
         <Section title="Otomatik eşleştirme"><p>Sistem kayıp ve buluntu ilanlarını kategori, konum, tarih, marka, renk ve ayırt edici özelliklere bakarak karşılaştırır ve bir benzerlik puanı üretir. Puan tek başına sonuç doğurmaz; sahipliğe her zaman bir yetkili karar verir. Puana itiraz edebilirsiniz.</p></Section>
         <Section title="Kimler görebilir, kimlere aktarılır?">
           <p><b>Herkes:</b> yayındaki ilanın başlığı, açıklaması, konumu, tarihi, marka, renk ve modeli ile fotoğrafları. Adınız ve e-postanız ilanda gösterilmez.</p>
-          <p><b>Yalnızca siz ve yetkili yönetici:</b> ayırt edici özellikler, doğrulama bilgileri ve kanıtlar. Kurum yöneticisi yalnızca kendi kurumunun kayıtlarını görür.</p>
+          <p><b>Yalnızca siz ve yetkili yönetici:</b> ayırt edici özellikler, doğrulama bilgileri ve kanıtlar. Bildirdiğiniz ilanın sahibi sizi görmez; adınızı yalnızca yetkili yönetici görür. Kurum yöneticisi yalnızca kendi kurumunun kayıtlarını görür.</p>
           <p><b>Hizmet sağlayıcılar:</b> site Vercel, sunucu, veritabanı ve fotoğraflar Railway altyapısındadır. E-postalar Brevo ile gönderilir; bunun için adınız ve e-postanız Brevo'ya iletilir. Bu sunucular yurt dışındadır.</p>
           <p>Yüklediğiniz fotoğraflardaki konum ve cihaz bilgisi kaydedilmeden önce otomatik silinir.</p>
         </Section>
         <Section title="Ne kadar saklanır?">
-          <p>Hesabınızı sildiğinizde profiliniz, ilanlarınız, fotoğraflarınız, talepleriniz ve bildirimleriniz silinir. Tamamlanmış bir teslim varsa teslim kaydı ve teslim alan kişinin adı, olası bir uyuşmazlık için erişimi sınırlandırılarak saklanır. KVKK başvurunuz ve işlem kayıtları da yasal yükümlülükler için bir süre tutulur.</p>
+          <p>Hesabınızı sildiğinizde profiliniz, ilanlarınız, fotoğraflarınız, talepleriniz, bildirimleriniz ve yaptığınız ilan bildirimleri silinir. Tamamlanmış bir teslim varsa teslim kaydı ve teslim alan kişinin adı, olası bir uyuşmazlık için erişimi sınırlandırılarak saklanır. KVKK başvurunuz ve işlem kayıtları da yasal yükümlülükler için bir süre tutulur.</p>
           <p>Yedeklerdeki kopyalar, eski yedekler yenileriyle değiştikçe yok olur. Açık hesaplardaki kayıtlar için kesin süreler hukuki değerlendirmeden sonra burada ilan edilecektir.</p>
         </Section>
         <Section title="Haklarınız ve başvuru">
@@ -60,7 +61,9 @@ const faq: { q: string; a: ReactNode }[] = [
   { q: 'Talebim onaylandı. Eşyayı nasıl alırım?', a: 'Talep sayfanızda teslim noktası yazar. Giderken kimliğinizi yanınızda götürün; teslim sırasında tutanak imzalamanız istenebilir.' },
   { q: 'Şifremi unuttum. Ne yapmalıyım?', a: <><Link className="link" to="/sifremi-unuttum">Şifremi unuttum</Link> sayfasına e-postanızı yazın. Gelen bağlantı 2 dakika geçerlidir, hemen açın; görünmüyorsa spam klasörüne bakın.</> },
   { q: 'Hesabımı veya verilerimi nasıl silerim?', a: <>Profil sayfasının altındaki “Hesabı sil” bölümünü kullanın. Verilerinizin dökümünü aynı sayfadan indirebilir, diğer talepleriniz için <Link className="link" to="/panel/kvkk">KVKK başvurusu</Link> yapabilirsiniz.</> },
-  { q: 'İlanım neden incelemede?', a: 'Çok kısa, bağlantı içeren veya telefon, e-posta, kimlik numarası gibi bilgiler taşıyan ilanlar yayımlanmadan önce yöneticiye gider.' },
+  { q: 'İlanım neden incelemede?', a: 'Çok kısa, bağlantı içeren veya telefon, e-posta, kimlik numarası gibi bilgiler taşıyan ilanlar yayımlanmadan önce yöneticiye gider. Birkaç farklı kişi ilanda kişisel bilgi veya uygunsuz içerik bildirirse ilan karar verilene kadar gizlenir.' },
+  { q: 'Yalan bir ilan gördüm. Ne yapmalıyım?', a: 'İlan sayfasındaki “Bu ilanı bildir” düğmesine basıp sebebi seçin. Üç farklı kişi bildirince ilan yetkilinin önüne düşer. Tek bir kişinin bildirimi ilanı kaldırmaz.' },
+  { q: 'Neden günde yalnızca birkaç ilan verebiliyorum?', a: 'Yalan ilanları zorlaştırmak için bir kişi 24 saatte en fazla 3 ilan verebilir ve önce e-postasını doğrulaması gerekir.' },
 ];
 
 export function HelpPage() {
