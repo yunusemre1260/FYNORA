@@ -15,6 +15,7 @@ import type { Category, Page, ReportDetail as ReportDetailType, ReportSummary } 
 import { badgeForReportStatus, formatDay, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
 import SecureImage from '../components/SecureImage';
+import SectionNav, { type PageSection } from '../components/SectionNav';
 
 const loginSchema = z.object({ email: z.string().email('Geçerli bir e-posta girin.'), password: z.string().min(1, 'Şifre zorunludur.').max(72) });
 const registerSchema = z.object({ fullName: z.string().trim().min(2, 'Ad soyad en az 2 karakter.').max(120), email: z.string().email('Geçerli bir e-posta girin.'), password: z.string().min(8, 'Şifre en az 8 karakter.').max(72) });
@@ -31,106 +32,141 @@ function PasswordInput({ register, autoComplete }: { register: UseFormRegisterRe
   );
 }
 
+const exampleScores: [string, number, number][] = [
+  ['Kategori', 25, 100], ['Marka', 15, 100], ['Renk', 15, 100], ['Model', 10, 80],
+  ['Ayırt edici özellikler', 10, 60], ['Tarih', 10, 100], ['Kurum ve konum', 10, 100], ['Başlık ve açıklama', 5, 60],
+];
+const exampleTotal = Math.round(exampleScores.reduce((sum, [, weight, value]) => sum + weight * value, 0) / 100);
+
+/** Ana sayfadaki temsili örnek: aynı cüzdanın kayıp ilanından teslimine giden yol. */
+function ExampleJourney() {
+  const stepIcon = 'relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/15';
+  const box = 'flex-1 rounded-2xl border border-white/10 bg-white/[.06] p-4';
+  return (
+    <div className="relative hidden lg:block">
+      <p className="mb-4 pl-[3.75rem] text-xs font-semibold text-ink-300">Örnek: bir cüzdanın dönüş yolu</p>
+      <div className="absolute bottom-10 left-[1.35rem] top-14 w-px bg-brand-300/30" />
+      <ol className="space-y-4">
+        <li className="flex items-center gap-4">
+          <span className={`${stepIcon} bg-ink-800 text-red-200`}><Search className="h-5 w-5" /></span>
+          <div className={box}><p className="text-xs font-semibold text-red-200">Kayıp ilanı</p><p className="mt-1 font-semibold">Siyah deri cüzdan</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink-300"><MapPin className="h-3.5 w-3.5" />Merkez Kütüphane</p></div>
+        </li>
+        <li className="flex items-center gap-4">
+          <span className={`${stepIcon} bg-ink-800 text-brand-200`}><PackageSearch className="h-5 w-5" /></span>
+          <div className={box}><p className="text-xs font-semibold text-brand-200">Buluntu ilanı</p><p className="mt-1 font-semibold">Siyah cüzdan bulundu</p><p className="mt-1 flex items-center gap-1.5 text-xs text-ink-300"><MapPin className="h-3.5 w-3.5" />Merkez Kütüphane</p></div>
+        </li>
+        <li className="flex items-center gap-4">
+          <span className={`${stepIcon} bg-ink-800 text-brand-200`}><Sparkles className="h-5 w-5" /></span>
+          <div className={box}>
+            <div className="flex items-center justify-between"><p className="font-semibold">İki ilan benziyor</p><p className="font-display text-xl font-semibold text-brand-300">%{exampleTotal}</p></div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-brand-300" style={{ width: `${exampleTotal}%` }} /></div>
+          </div>
+        </li>
+        <li className="flex items-center gap-4">
+          <span className={`${stepIcon} bg-brand-600 text-white`}><CheckCircle2 className="h-5 w-5" /></span>
+          <div className="flex-1 rounded-2xl border border-brand-300/30 bg-brand-600/30 p-4"><p className="font-semibold">Cüzdan sahibine teslim edildi</p><p className="mt-1 text-xs text-ink-200">Sahibini kurum yetkilisi doğruladı.</p></div>
+        </li>
+      </ol>
+    </div>
+  );
+}
+
+const homeSections: PageSection[] = [
+  { id: 'baslangic', label: 'Başlangıç' }, { id: 'arama', label: 'Arama' }, { id: 'adimlar', label: 'Adımlar' },
+  { id: 'eslesme', label: 'Eşleşme' }, { id: 'gizlilik', label: 'Gizlilik' },
+];
+
 export function HomePage() {
   const { session } = useAuth();
+  const navigate = useNavigate();
   return (
-    <div className="space-y-24 animate-rise">
-      <section className="relative overflow-hidden rounded-[2rem] bg-ink-900 text-white shadow-soft">
+    <div className="space-y-16 animate-rise sm:space-y-20">
+      <SectionNav sections={homeSections} />
+      <section id="baslangic" tabIndex={-1} className="scroll-mt-36 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 relative !mt-6 overflow-hidden rounded-[2rem] bg-ink-900 text-white shadow-soft">
         <div className="hero-grid absolute inset-0" />
         <div className="absolute -right-24 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-500/25 blur-3xl" />
-        <div className="absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-sand-400/10 blur-3xl" />
-        <div className="relative grid gap-12 px-6 py-16 sm:px-12 sm:py-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:px-16 lg:py-24">
+        <div className="relative grid gap-12 px-6 py-12 sm:px-12 sm:py-16 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-16 lg:py-20">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-brand-200"><Sparkles className="h-3.5 w-3.5" />Akıllı kayıp ve buluntu platformu</span>
-            <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-[4.25rem]">Kaybettiğiniz eşya, <span className="text-brand-300">gerçek sahibine</span> kavuşsun.</h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA; kayıp ve buluntu ilanlarını akıllı eşleştirmeyle bir araya getirir, sahiplik doğrulamasını güvenilir kurum yönetimine emanet eder. Doğrudan iletişim yok, kontrollü süreç var.</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link to={session ? '/panel/ilan/yeni?type=LOST' : '/kayit'} className="btn-brand px-5 py-3"><PackageSearch className="h-4 w-4" />Eşyamı kaybettim</Link>
-              <Link to={session ? '/panel/ilan/yeni?type=FOUND' : '/kayit'} className="btn border border-white/15 bg-white/5 px-5 py-3 text-white hover:bg-white/10">Bir eşya buldum<ArrowRight className="h-4 w-4" /></Link>
+            <p className="text-sm font-semibold text-brand-200">Kampüsün kayıp eşya noktası</p>
+            <h1 className="mt-4 font-display text-[2.4rem] font-semibold leading-[1.1] sm:text-5xl lg:text-[2.6rem] xl:text-[3.1rem]">Kaybettiyseniz arayın, <span className="block text-brand-300">bulduysanız bildirin.</span></h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA kayıp ve buluntu ilanlarını karşılaştırır, birbirine benzeyenleri eşleştirir. Eşyayı sahibine kurum yetkilisi teslim eder.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to={session ? '/panel/ilan/yeni?type=LOST' : '/kayit'} className="btn-brand px-5 py-3"><Search className="h-4 w-4" />Eşyamı kaybettim</Link>
+              <Link to={session ? '/panel/ilan/yeni?type=FOUND' : '/kayit'} className="btn border border-white/15 bg-white/5 px-5 py-3 text-white hover:bg-white/10"><PackageSearch className="h-4 w-4" />Bir eşya buldum</Link>
             </div>
-            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-xs text-ink-300">
-              <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />0–100 arası açıklanabilir puan</span>
-              <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-300" />Kurum kontrollü doğrulama</span>
-              <span className="flex items-center gap-2"><Fingerprint className="h-4 w-4 text-brand-300" />Özel bilgiler yalnızca yetkililere</span>
-            </div>
+            {!session && !registrationOpen && <p className="mt-5 text-sm text-ink-300">Deneme aşamasındayız, yeni kayıt şu an kapalı. İlanlara üye olmadan bakabilirsiniz.</p>}
           </div>
-          <div className="relative hidden h-[430px] lg:block">
-            <div className="absolute right-4 top-2 w-[300px] animate-floaty rounded-2xl border border-white/10 bg-white/[.06] p-4 backdrop-blur-md [--r:2deg]">
-              <div className="flex items-center justify-between"><span className="badge bg-coral/20 text-red-200">Kayıp</span><span className="text-[11px] text-ink-300">2 saat önce</span></div>
-              <div className="mt-4 flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 text-white"><Tag className="h-5 w-5" /></span><div><p className="font-semibold">Siyah deri cüzdan</p><p className="text-xs text-ink-300">Çanta ve Cüzdan</p></div></div>
-              <div className="mt-4 flex items-center gap-2 text-xs text-ink-300"><MapPin className="h-3.5 w-3.5" />Merkez Kütüphane, 2. Kat</div>
-            </div>
-            <div className="absolute bottom-6 left-0 w-[310px] animate-floaty rounded-2xl border border-brand-300/30 bg-brand-600/25 p-4 backdrop-blur-md [animation-delay:1.2s] [--r:-2deg]">
-              <div className="flex items-center justify-between"><span className="badge bg-brand-300/20 text-brand-100"><Sparkles className="h-3 w-3" />Eşleşme önerisi</span><span className="badge bg-white/10 text-white">92%</span></div>
-              <p className="mt-4 font-semibold">Bulunan kablosuz kulaklık</p>
-              <p className="mt-1 text-xs text-ink-200">Kategori uyumu, renk ve ayırt edici özellik benzerliği. Puan sahiplik kanıtı değildir.</p>
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-brand-300" /></div>
-            </div>
-            <div className="absolute left-16 top-36 w-[220px] rounded-2xl border border-white/10 bg-white/[.04] p-4 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-xs font-semibold text-brand-200"><ShieldCheck className="h-4 w-4" />Sahiplik doğrulaması</div>
-              <div className="mt-3 space-y-2 text-[11px] text-ink-300"><p className="rounded-lg bg-white/5 px-3 py-2">Özel doğrulama bilgisi gönderildi</p><p className="rounded-lg bg-white/5 px-3 py-2">Kurum yöneticisi incelemede</p></div>
-            </div>
-          </div>
+          <ExampleJourney />
         </div>
       </section>
 
-      <section>
-        <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="eyebrow">Nasıl çalışır</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Kayıptan teslimata üç net adım</h2></div>
-          <p className="max-w-md text-sm leading-relaxed text-ink-400">Her adım kurum yönetiminin gözetiminde ve kayıt altında ilerler; kullanıcılar arasında doğrudan iletişim kurulmaz.</p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { icon: PackageSearch, step: '01', title: 'İlan oluşturun', text: 'Kayıp veya buluntu ilanınızı kategori, konum, tarih ve ayırt edici özelliklerle paylaşın. Temel doğrulamadan geçen ilanlar yayına alınır.' },
-            { icon: Sparkles, step: '02', title: 'Eşleşme önerilerini görün', text: 'Sistem karşı türdeki yayınlanmış ilanları 0–100 arası bir puanla karşılaştırır. Puan sahiplik kanıtı değildir.' },
-            { icon: ShieldCheck, step: '03', title: 'Talebinizi doğrulatın', text: 'Buluntu ilanına sahiplik talebi oluşturun, özel doğrulama bilgileri ve kanıtlar ekleyin. Kurum yöneticisi onaylarsa teslim tamamlanır.' },
-          ].map((f, i) => (
-            <div key={f.title} className={`card-interactive p-7 animate-rise delay-${i + 1}`}>
-              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-900 text-brand-300"><f.icon className="h-5 w-5" /></span><span className="font-display text-2xl text-ink-400">{f.step}</span></div>
-              <h3 className="mt-6 font-display text-xl font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-400">{f.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-5 overflow-hidden rounded-[2rem] border border-ink-100 bg-white p-7 shadow-card sm:p-10 lg:grid-cols-2 lg:items-center lg:gap-12">
+      <section id="arama" tabIndex={-1} className="scroll-mt-36 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 grid gap-6 rounded-[2rem] bg-brand-700 px-6 py-9 text-white sm:px-12 lg:grid-cols-2 lg:items-center lg:gap-12">
         <div>
-          <p className="eyebrow">Açıklanabilir eşleştirme</p>
-          <h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Her önerinin arkasında anlaşılır bir puan var</h2>
-          <p className="mt-4 text-sm leading-relaxed text-ink-500">Kategori, marka, renk, model, ayırt edici özellikler, tarih penceresi, kurum/konum ve metin benzerliği ağırlıklı olarak değerlendirilir. Eksik veride ağırlıklar yeniden normalize edilir; kategori farklı köklerdeyse eşleşme üretilmez.</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-ink-600"><span className="rounded-lg bg-ink-50 px-3 py-1.5">Kategori 25</span><span className="rounded-lg bg-ink-50 px-3 py-1.5">Marka 15</span><span className="rounded-lg bg-ink-50 px-3 py-1.5">Renk 15</span><span className="rounded-lg bg-ink-50 px-3 py-1.5">Model 10</span><span className="rounded-lg bg-ink-50 px-3 py-1.5">Tarih 10</span><span className="rounded-lg bg-ink-50 px-3 py-1.5">Konum 10</span></div>
+          <h2 className="font-display text-3xl font-semibold">Belki de çoktan bulundu</h2>
+          <p className="mt-2 text-sm text-brand-50">Yayındaki ilanlarda eşyanızı arayın, üye olmanız gerekmez.</p>
+        </div>
+        <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(e) => {
+          e.preventDefault();
+          const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+          navigate(q ? `/ilanlar?${new URLSearchParams({ q })}` : '/ilanlar');
+        }}>
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input name="q" aria-label="Eşya ara" className="input py-3 pl-10" placeholder="Örn. siyah cüzdan" />
+          </div>
+          <button type="submit" className="btn bg-white px-6 py-3 text-ink-900 hover:bg-brand-50">Ara</button>
+        </form>
+      </section>
+
+      <section id="adimlar" tabIndex={-1} className="scroll-mt-36 outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
+        <h2 className="font-display text-3xl font-semibold sm:text-4xl">Üç adımda nasıl işliyor?</h2>
+        <ol className="mt-8 grid gap-5 md:grid-cols-3">
+          {[
+            { icon: PackageSearch, title: 'İlan verin', text: 'Eşyanın ne olduğunu, nerede ve ne zaman kaybolduğunu veya bulunduğunu yazın. Şüpheli görünen ilanları yayından önce kurum yetkilisi inceler.' },
+            { icon: Sparkles, title: 'Benzer ilanları görün', text: 'FYNORA kayıp ve buluntu ilanlarını karşılaştırır, birbirine benzeyenleri size gösterir.' },
+            { icon: ShieldCheck, title: 'Eşyanızı teslim alın', text: 'Eşyanın size ait olduğunu gösteren ayrıntıları yazın. Kurum yetkilisi onaylayınca eşyanızı teslim alırsınız.' },
+          ].map((f, i) => (
+            <li key={f.title} className="card p-7">
+              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-900 text-brand-300"><f.icon className="h-5 w-5" /></span><span className="font-display text-2xl text-ink-400" aria-hidden="true">{i + 1}</span></div>
+              <h3 className="mt-6 font-display text-xl font-semibold">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-500">{f.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="eslesme" tabIndex={-1} className="scroll-mt-36 outline-none focus-visible:ring-0 focus-visible:ring-offset-0 grid gap-8 rounded-[2rem] border border-ink-100 bg-white p-6 shadow-card sm:p-10 lg:grid-cols-2 lg:items-center lg:gap-12">
+        <div>
+          <h2 className="font-display text-3xl font-semibold sm:text-4xl">İki ilanın neden eşleştiğini görürsünüz</h2>
+          <p className="mt-4 leading-relaxed text-ink-500">Sistem iki ilanı sekiz başlıkta karşılaştırır ve 100 üzerinden puan verir. Boş bırakılan bilgiler puanı düşürmez, hesaba katılmaz.</p>
+          <p className="mt-4 leading-relaxed text-ink-500">Yüksek puan eşyanın size ait olduğunu kanıtlamaz. Son kararı her zaman kurum yetkilisi verir.</p>
         </div>
         <div className="rounded-2xl bg-sand-50 p-5">
-          {[['Kategori uyumu', 25, 100], ['Marka', 15, 100], ['Renk', 15, 100], ['Model', 10, 80], ['Ayırt edici özellikler', 10, 65], ['Başlık ve açıklama', 5, 72]].map(([label, weight, value]) => (
-            <div key={String(label)} className="mb-4 last:mb-0">
-              <div className="flex justify-between text-xs"><span className="font-semibold text-ink-700">{label}</span><span className="text-ink-400">%{value} · ağırlık {weight}</span></div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-brand-600" style={{ width: `${value}%` }} /></div>
+          <p className="mb-4 text-xs font-semibold text-ink-500">Örnek karşılaştırma</p>
+          {exampleScores.map(([label, , value]) => (
+            <div key={label} className="mb-3 grid grid-cols-[7.75rem_1fr_2.25rem] items-center gap-2 text-xs sm:grid-cols-[9.5rem_1fr_2.75rem] sm:gap-3">
+              <span className="font-semibold text-ink-700">{label}</span>
+              <div className="h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-brand-600" style={{ width: `${value}%` }} /></div>
+              <span className="text-right text-ink-500">%{value}</span>
             </div>
           ))}
-          <div className="mt-5 flex items-center justify-between rounded-xl bg-ink-900 px-4 py-3 text-white"><span className="text-xs font-semibold text-ink-200">Toplam güven puanı</span><span className="font-display text-2xl font-semibold text-brand-300">92%</span></div>
+          <div className="mt-5 flex items-center justify-between rounded-xl bg-ink-900 px-4 py-3 text-white"><span className="text-sm font-semibold">Toplam benzerlik</span><span className="font-display text-2xl font-semibold text-brand-300">%{exampleTotal}</span></div>
         </div>
       </section>
 
-      <section className="grid gap-5 md:grid-cols-3">
-        {[
-          { icon: ShieldCheck, title: 'Kontrollü sahiplik', text: 'Özel doğrulama bilgileri ve kanıtlar yalnızca talep sahibi ile yetkili kurum yöneticisine görünür. Herkese açık yanıtlarda yer almaz.' },
-          { icon: Fingerprint, title: 'Gizlilik odaklı tasarım', text: 'E-posta, telefon ve özel detaylar kullanıcılar arasında paylaşılmaz. Süreç tamamen kurum yönetimi üzerinden yürür.' },
-          { icon: KeyRound, title: 'Güvenli teslim', text: 'Teslim yalnızca onaylı taleplerde tamamlanır; ilan kapanır, eşleşme ve talep durumları tutarlı biçimde güncellenir.' },
-        ].map((f) => (
-          <div key={f.title} className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><f.icon className="h-5 w-5" /></span>
-            <h3 className="mt-5 font-display text-lg font-semibold">{f.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink-400">{f.text}</p>
-          </div>
-        ))}
-      </section>
-
-      <section className="relative overflow-hidden rounded-[2rem] bg-brand-700 px-7 py-12 text-white sm:px-12">
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-300/20 blur-3xl" />
-        <div className="relative flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-          <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-brand-200">Hemen başlayın</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Kayıp ilanlarınızı ve buluntu fırsatlarını keşfedin</h2><p className="mt-2 max-w-xl text-sm text-brand-50/85">Yayınlanmış tüm ilanları arayın, filtreleyin ve esas sahibi olduğunuz eşya için güvenli süreci başlatın.</p></div>
-          <Link to="/ilanlar" className="btn bg-white text-ink-900 hover:bg-brand-50">İlanlara göz at<ArrowRight className="h-4 w-4" /></Link>
+      <section id="gizlilik" tabIndex={-1} className="scroll-mt-36 outline-none focus-visible:ring-0 focus-visible:ring-offset-0">
+        <h2 className="font-display text-3xl font-semibold sm:text-4xl">Bilgileriniz ortada dolaşmaz</h2>
+        <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-3">
+          {[
+            { icon: Fingerprint, title: 'İletişim bilginiz gizli', text: 'E-posta adresiniz diğer kullanıcılara gösterilmez. Görüşme kurum üzerinden yürür.' },
+            { icon: ShieldCheck, title: 'Kanıtınızı yalnızca yetkili görür', text: 'Eşyanın size ait olduğunu göstermek için yazdıklarınız ilanda yer almaz.' },
+            { icon: KeyRound, title: 'Onay olmadan teslim olmaz', text: 'Eşya, yalnızca talebi onaylanan kişiye verilir ve teslim kaydedilir.' },
+          ].map((f) => (
+            <div key={f.title} className="flex gap-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700"><f.icon className="h-5 w-5" /></span>
+              <div><h3 className="font-semibold">{f.title}</h3><p className="mt-1.5 text-sm leading-relaxed text-ink-500">{f.text}</p></div>
+            </div>
+          ))}
         </div>
       </section>
     </div>
@@ -198,7 +234,9 @@ export function ReportsPage() {
       {loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="card p-5"><div className="skeleton h-5 w-20" /><div className="skeleton mt-4 h-6 w-3/4" /><div className="skeleton mt-3 h-4 w-1/2" /><div className="skeleton mt-6 h-4 w-2/3" /></div>)}</div>
       ) : error ? null : !data || data.content.length === 0 ? (
-        <EmptyState title="Eşleşen ilan bulunamadı" hint="Filtreleri gevşetmeyi veya farklı bir arama terimi denemeyi öneririz." action={<button className="btn-outline" onClick={() => setParams(new URLSearchParams())}>Filtreleri temizle</button>} />
+        ['q', 'type', 'categoryId', 'location', 'brand', 'color'].some((k) => params.get(k))
+          ? <EmptyState title="Aramanıza uyan ilan yok" hint="Daha kısa bir kelime deneyin veya filtreleri kaldırın." action={<button className="btn-outline" onClick={() => setParams(new URLSearchParams())}>Filtreleri temizle</button>} />
+          : <EmptyState title="Henüz yayında ilan yok" hint="Yeni bir ilan yayınlandığında burada görünecek." />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.content.map((r, i) => (

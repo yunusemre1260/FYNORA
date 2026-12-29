@@ -71,12 +71,15 @@ public class RetentionJob {
             }
             return handovers.size();
         });
+        // Teslim kaydı saklandığı sürece hangi eşyanın teslim edildiği de ispatlanabilmelidir; ilanı ondan önce silinmez.
         step("REPORT", periods.closedReportDays(), now, cutoff -> {
             List<ItemReport> reports = entityManager.createQuery("""
                     select r from ItemReport r where r.status in (CLOSED, ARCHIVED, REJECTED)
                     and r.updatedAt < :cutoff and r.anonymizedAt is null
                     and not exists (select 1 from OwnershipClaim c where c.itemReport = r
-                                    and c.status in (PENDING, APPROVED)) order by r.id""", ItemReport.class)
+                                    and (c.status in (PENDING, APPROVED)
+                                         or (c.status = COMPLETED and c.anonymizedAt is null)))
+                    order by r.id""", ItemReport.class)
                     .setParameter("cutoff", cutoff).setMaxResults(BATCH).getResultList();
             reports.forEach(eraser::eraseReport);
             return reports.size();

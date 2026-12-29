@@ -7,6 +7,7 @@ import {
 import { Spinner } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { notificationApi } from '../services/endpoints';
+import { registrationOpen } from '../config/site';
 
 export function Brand({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
@@ -128,8 +129,8 @@ export default function AppLayout() {
               </>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
-                <Link to="/giris" className="btn-ghost px-3 py-2">Giriş</Link>
-                <Link to="/kayit" className="btn-primary px-4 py-2">Kayıt Ol</Link>
+                <Link to="/giris" className={registrationOpen ? 'btn-ghost px-3 py-2' : 'btn-primary px-4 py-2'}>Giriş</Link>
+                {registrationOpen && <Link to="/kayit" className="btn-primary px-4 py-2">Kayıt Ol</Link>}
               </div>
             )}
             <button className="rounded-xl p-2 text-ink-600 hover:bg-white lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menü" aria-expanded={open}>{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
@@ -140,7 +141,7 @@ export default function AppLayout() {
             <div className="flex flex-col gap-1">
               <NavLink to="/ilanlar" className={mobileLink}>İlanlar</NavLink>
               {session && [...userLinks, { to: '/panel/profil', label: 'Profil', icon: UserRound }, ...(canManage ? adminLinks : [])].map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={mobileLink}>{l.label}</NavLink>)}
-              {!session && <><NavLink to="/giris" className={mobileLink}>Giriş</NavLink><NavLink to="/kayit" className={mobileLink}>Kayıt Ol</NavLink></>}
+              {!session && <><NavLink to="/giris" className={mobileLink}>Giriş</NavLink>{registrationOpen && <NavLink to="/kayit" className={mobileLink}>Kayıt Ol</NavLink>}</>}
               {session && <button className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600" onClick={() => { logout(); navigate('/'); }}><LogOut className="h-4 w-4" />Çıkış Yap</button>}
             </div>
           </nav>
@@ -149,9 +150,9 @@ export default function AppLayout() {
       <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       <footer className="mt-20 border-t border-ink-100 bg-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          <div className="space-y-3"><Brand /><p className="max-w-xs text-sm leading-relaxed text-ink-400">Kayıp ve buluntu eşyaları güvenli sahiplik doğrulamasıyla gerçek sahiplerine ulaştıran çok kurumlu platform.</p></div>
+          <div className="space-y-3"><Brand /><p className="max-w-xs text-sm leading-relaxed text-ink-400">Kaybettiyseniz arayın, bulduysanız bildirin.</p></div>
           <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Keşfet</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/ilanlar?type=LOST" className="hover:text-ink-900">Kayıp ilanları</Link><Link to="/ilanlar?type=FOUND" className="hover:text-ink-900">Buluntu ilanları</Link><Link to="/ilanlar" className="hover:text-ink-900">Tüm ilanlar</Link></div></div>
-          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Hesap</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/giris" className="hover:text-ink-900">Giriş yap</Link><Link to="/kayit" className="hover:text-ink-900">Kayıt ol</Link><Link to="/panel" className="hover:text-ink-900">Kullanıcı paneli</Link></div></div>
+          <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Hesap</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/giris" className="hover:text-ink-900">Giriş yap</Link>{registrationOpen && <Link to="/kayit" className="hover:text-ink-900">Kayıt ol</Link>}<Link to="/panel" className="hover:text-ink-900">Kullanıcı paneli</Link></div></div>
           <div><p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-ink-400">Güven</p><p className="mt-3 text-sm leading-relaxed text-ink-400">Eşleşme puanı sahiplik kanıtı değildir. Sahiplik doğrulaması kurum yönetimince yapılır; kullanıcılar arasında doğrudan iletişim kurulmaz.</p><div className="mt-3 flex flex-col gap-2 text-sm text-ink-500"><Link to="/yardim" className="hover:text-ink-900">Sık sorulan sorular</Link><Link to="/kvkk" className="hover:text-ink-900">Kişisel verilerin korunması</Link></div></div>
         </div>
         <div className="border-t border-ink-100 py-5 text-center text-xs text-ink-400">FYNORA · Kayıp ve buluntu yönetimi</div>

@@ -413,6 +413,25 @@ class PrivacyIntegrationTest {
     }
 
     @Test
+    void retention_keepsDeliveredItemReport_asLongAsItsHandover() {
+        ItemReport delivered = report(veli, ReportType.FOUND, ReportStatus.CLOSED);
+        Handover handover = handover(claim(ali, delivered, ClaimStatus.COMPLETED));
+        age("item_reports", delivered.getId());
+        jdbc.update("update handovers set handed_over_at = now() - interval '400 days' where id = ?", handover.getId());
+        em.clear();
+
+        job(new RetentionProperties(365, null, 1826, null, null, null, null)).run();
+        em.flush();
+        em.clear();
+        assertThat(em.find(ItemReport.class, delivered.getId()).getTitle()).isEqualTo("Mavi termos");
+
+        job(new RetentionProperties(365, null, 365, null, null, null, null)).run();
+        em.flush();
+        em.clear();
+        assertThat(em.find(ItemReport.class, delivered.getId()).getTitle()).isEqualTo("Silinmiş ilan");
+    }
+
+    @Test
     void retentionPeriods_rejectInvalidValues() {
         assertThatThrownBy(() -> new RetentionProperties(0, null, null, null, null, null, null))
                 .isInstanceOf(IllegalArgumentException.class);

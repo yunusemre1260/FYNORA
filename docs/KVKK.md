@@ -27,15 +27,17 @@ Telefon numarası toplanmaz; kullanılmayan `users.phone` sütunu 29 Aralık 202
 ## Saklama süreleri
 Kod süre önermez. **Boş bırakılan süre uygulanmaz ve o türde hiçbir kayıt kendiliğinden silinmez.** Süreler Railway'deki sunucu servisinin değişkenlerine gün olarak yazılır:
 
-| Değişken | Kapsam |
-|---|---|
-| `FYNORA_RETENTION_CLOSED_REPORT_DAYS` | Kapanan, reddedilen veya arşivlenen ilan |
-| `FYNORA_RETENTION_CLOSED_CLAIM_DAYS` | Reddedilen veya iptal edilen talep ve kanıtları |
-| `FYNORA_RETENTION_HANDOVER_DAYS` | Teslim edilmiş talebin içeriği, teslim notu, kodu ve alanın saklanan adı |
-| `FYNORA_RETENTION_NOTIFICATION_DAYS` | Bildirimler |
-| `FYNORA_RETENTION_PRIVACY_REQUEST_DAYS` | Sonuçlanmış KVKK başvuruları |
-| `FYNORA_RETENTION_ACCESS_RECORD_DAYS` | Yönetici erişim kayıtları |
-| `FYNORA_RETENTION_DISPOSAL_RECORD_DAYS` | İmha kayıtları (en az 1098; daha kısası sunucuyu başlatmaz) |
+| Değişken | Kapsam | Öneri (gün), onaylanmadı [HUKUK] |
+|---|---|---|
+| `FYNORA_RETENTION_CLOSED_REPORT_DAYS` | Kapanan, reddedilen veya arşivlenen ilan; teslim edilmişse teslim kaydı silinene kadar bekler | 365 |
+| `FYNORA_RETENTION_CLOSED_CLAIM_DAYS` | Reddedilen veya iptal edilen talep ve kanıtları | 730 |
+| `FYNORA_RETENTION_HANDOVER_DAYS` | Teslim edilmiş talebin içeriği, teslim notu, kodu ve alanın saklanan adı | 1826 |
+| `FYNORA_RETENTION_NOTIFICATION_DAYS` | Bildirimler | 180 |
+| `FYNORA_RETENTION_PRIVACY_REQUEST_DAYS` | Sonuçlanmış KVKK başvuruları | 1098 |
+| `FYNORA_RETENTION_ACCESS_RECORD_DAYS` | Yönetici erişim kayıtları | 730 |
+| `FYNORA_RETENTION_DISPOSAL_RECORD_DAYS` | İmha kayıtları (en az 1098; daha kısası sunucuyu başlatmaz) | 1098 |
+
+Yedekler için öneri `scripts/backup-live.ps1` içinde `$maxAgeDays = 90`. Gerekçeler KVKK uyum raporundadır.
 
 Süre yazmak canlıda **kalıcı silme** başlatır: önce yedek alın. İş, sunucu her açıldıktan 2 dakika sonra ve ardından günde bir çalışır; her türde en fazla 200 kaydı işler. Yapılan imha `disposal_records` tablosuna yazılır. Uzun süredir girilmeyen hesaplar otomatik silinmez [HUKUK].
 
@@ -43,6 +45,12 @@ Süre yazmak canlıda **kalıcı silme** başlatır: önce yedek alın. İş, su
 Kullanıcı Profil sayfasından şifresiyle siler. Başkasının sonuçlanmamış talebi olan ilan varsa ve yönetici hesaplarında silme durdurulur. Tamamlanmış teslim varsa talep içeriği silinir, teslim kaydı ve alanın adı kalır.
 
 **Yedekten geri dönülürse** silinmiş kişiler de geri gelir. Önce geri yüklenecek yedekten sonraki `disposal_records` satırlarını dışarı alın; geri yükledikten sonra `subject_user_id` değerlerindeki hesapları yeniden silin. Yedekler (`scripts/backup-live.ps1`) sayıya göre tutulur; güne göre sınır için `$maxAgeDays` kullanılır [HUKUK].
+
+## Veritabanı yetkisi
+Canlı uygulama `postgres` yerine `fynora_app` kullanıcısıyla bağlanır. Bu kullanıcı yalnızca FYNORA tablolarına erişir; sunucu dosyalarını ve şifre özetlerini okuyamaz, kullanıcı veya veritabanı açamaz. Uygulama şemasını kendisi güncellediği için kendi tablolarını değiştirebilir.
+- Kurulum ve şifre yenileme: `veritabani-yetkisi.bat` (önce yedek alır, uygulama açılmazsa eski ayara kendisi döner).
+- Elle geri dönüş: proje klasöründe `veritabani-yetkisi.bat -Undo`.
+- Ayar: Railway'deki `SPRING_DATASOURCE_USERNAME` ve `SPRING_DATASOURCE_PASSWORD`. Yedekler `postgres` ile alınmaya devam eder.
 
 ## Veri ihlali olursa
 1. Erişimi kesin: Railway'de `JWT_SECRET` değişirse bütün oturumlar kapanır; sızan anahtarları (Brevo, depo, veritabanı) yenileyin.
