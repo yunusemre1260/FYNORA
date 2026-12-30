@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/ConfirmDialog';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronLeft, ShieldCheck, Sparkles, Trash2, Upload, XCircle } from 'lucide-react';
@@ -41,7 +42,7 @@ export default function MyReportDetailPage() {
   const rejected = r.status === 'REJECTED';
   const editable = closable || rejected;
   const close = async () => {
-    if (!window.confirm('İlanı kapatmak istediğinize emin misiniz?')) return;
+    if (!(await askConfirm('İlanı kapatmak istediğinize emin misiniz?'))) return;
     setBusy(true); setError('');
     try { await reportApi.close(reportId); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
@@ -51,7 +52,7 @@ export default function MyReportDetailPage() {
     try { await reportApi.uploadPhoto(reportId, file); setFileSafe(false); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   const removePhoto = async (photoId: number) => {
-    if (!window.confirm('Fotoğrafı silmek istiyor musunuz?')) return;
+    if (!(await askConfirm('Fotoğrafı silmek istiyor musunuz?'))) return;
     setBusy(true); setError('');
     try { await reportApi.deletePhoto(reportId, photoId); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
@@ -69,7 +70,7 @@ export default function MyReportDetailPage() {
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          {r.handoverMode && <FinderClaims reportId={reportId} mode={r.handoverMode} question={r.ownerQuestion} onChange={load} />}
+          {r.handoverMode && <FinderClaims reportId={reportId} mode={r.handoverMode} question={r.ownerQuestion} open={closable} onChange={load} />}
           <div className="card p-6">
             <div className="mb-4 flex flex-wrap gap-2">
               <span className={`badge ${badgeForReportStatus(r.status)}`}>{reportStatusLabel[r.status]}</span>

@@ -386,7 +386,7 @@ export function LoginPage() {
           {errors.root && <ErrorBox message={errors.root.message ?? ''} />}
           <button className="btn-primary w-full py-3" disabled={isSubmitting}>{isSubmitting ? 'Giriş yapılıyor...' : 'Giriş Yap'}</button>
         </form>
-        <p className="mt-6 text-center text-sm text-ink-400">Hesabınız yok mu? <Link to="/kayit" state={location.state} className="link underline">Kayıt olun</Link></p>
+        <p className="mt-6 text-center text-sm text-ink-500">{registrationOpen ? <>Hesabınız yok mu? <Link to="/kayit" state={location.state} className="link underline">Kayıt olun</Link></> : 'Deneme aşamasındayız, yeni kayıt şu an kapalı.'}</p>
         <p className="mt-3 text-center text-xs text-ink-500"><Link to="/kvkk" className="link underline">Aydınlatma metni</Link></p>
       </div>
     </div>

@@ -1,5 +1,6 @@
 package com.fynora.claim.controller;
 
+import com.fynora.claim.dto.DirectHandoverDtos.DropOffRequest;
 import com.fynora.claim.dto.DirectHandoverDtos.CodeRequest;
 import com.fynora.claim.dto.DirectHandoverDtos.FinderClaimResponse;
 import com.fynora.claim.dto.DirectHandoverDtos.MeetingRequest;
@@ -30,6 +31,12 @@ public class DirectClaimController {
     @GetMapping("/api/reports/my/{reportId}/claims")
     public ApiResponse<List<FinderClaimResponse>> claims(@PathVariable Long reportId) {
         return ApiResponse.ok(service.listForFinder(reportId));
+    }
+
+    @PatchMapping("/api/reports/my/{reportId}/drop-off")
+    public ApiResponse<Void> dropOff(@PathVariable Long reportId, @Valid @RequestBody DropOffRequest request) {
+        service.dropOff(reportId, request.place());
+        return ApiResponse.ok("Eşyanın bırakıldığı yer kaydedildi.", null);
     }
 
     @PatchMapping("/api/claims/{id}/finder/accept")

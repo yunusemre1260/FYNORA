@@ -115,6 +115,7 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | POST | `/api/claims/{id}/evidences` | Talep sahibi | Dosya kanıtı ekler (`multipart`: `file`, `description`) |
 | GET | `/api/claims/{id}/evidences/{evidenceId}` | Sahip / yönetici / SUPER_ADMIN | Kanıt dosyasını indirir |
 | GET | `/api/reports/my/{id}/claims` | İlan sahibi | Kurumsuz ilana gelen cevaplar (ad ve teslim kodu yok) |
+| PATCH | `/api/reports/my/{id}/drop-off` | İlan sahibi | Elden teslimden vazgeçip bırakılan yeri yazar (`{place}`); buluşma silinir, talep sahibine bildirilir |
 | PATCH | `/api/claims/{id}/finder/accept`, `/reject`, `/revoke` | Bulan kişi | Cevabı kabul eder, reddeder veya kabulü geri alır |
 | PUT | `/api/claims/{id}/meeting` | Bulan kişi / talep sahibi | Buluşma önerir (`{place, meetingAt}`); 14 gün içinde, 08.00–20.00 |
 | PATCH | `/api/claims/{id}/meeting/accept` | Öneriyi alan taraf | Görülen yer ve saati kabul eder; öneri değiştiyse 409 |

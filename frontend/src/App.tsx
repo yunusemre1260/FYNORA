@@ -18,6 +18,7 @@ import { HelpPage, PrivacyPage } from './pages/InfoPages';
 import PersonalDataSection from './components/PersonalDataSection';
 import ErrorBoundary from './components/ErrorBoundary';
 import RouteEffects from './components/RouteEffects';
+import ConfirmHost from './components/ConfirmDialog';
 
 // Yönetim ekranları ayrı dosyada tutulur; normal ziyaretçi bunları indirmez.
 const AdminCategoriesPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminCategoriesPage })));
@@ -40,6 +41,7 @@ export default function App() {
       <ToastProvider>
       <BrowserRouter>
         <RouteEffects />
+        <ConfirmHost />
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<HomePage />} />

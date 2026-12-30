@@ -65,6 +65,15 @@ public class DirectHandoverRules {
         write(report, plan.mode(), place, question);
     }
 
+    /** Elden teslimden vazgeçilip eşya görevliye bırakılır; gizli soru aynı kalır. */
+    public void dropOff(ItemReport report, String dropOffPlace) {
+        String place = require(dropOffPlace, "Eşyayı nereye bıraktığınızı yazın.", 200);
+        if (ReportModerationService.containsPersonalData(place)) {
+            throw ApiException.badRequest("Bırakılan yere telefon, e-posta ya da kimlik numarası yazmayın.");
+        }
+        write(report, HandoverMode.SECURITY_DESK, place, report.getOwnerQuestion());
+    }
+
     private static void write(ItemReport report, HandoverMode mode, String place, String question) {
         report.setHandoverMode(mode);
         report.setDropOffPlace(place);

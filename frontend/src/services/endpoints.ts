@@ -82,6 +82,7 @@ export const claimApi = {
     return post<ClaimEvidence>(`/claims/${id}/evidences`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
   forMyReport: (reportId: number) => get<FinderClaim[]>(`/reports/my/${reportId}/claims`),
+  dropOff: (reportId: number, place: string) => patch<void>(`/reports/my/${reportId}/drop-off`, { place }),
   finderAccept: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/accept`),
   finderReject: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/reject`),
   finderRevoke: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/revoke`),

@@ -40,6 +40,11 @@ public final class DirectHandoverDtos {
             @NotNull(message = "Buluşma saatini seçin.") Instant meetingAt) {
     }
 
+    public record DropOffRequest(
+            @NotBlank(message = "Eşyayı nereye bıraktığınızı yazın.")
+            @Size(max = 200, message = "Yer bilgisi en fazla 200 karakter olabilir.") String place) {
+    }
+
     public record CodeRequest(
             @NotNull(message = "Kodu yazın.") @Pattern(regexp = "\\d{4}", message = "Kod 4 rakamdan oluşur.")
             String code) {

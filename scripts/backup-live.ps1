@@ -20,6 +20,7 @@ $keep = 14
 # Bu gunden eski yedekler silinir (en yeni yedek her zaman kalir). 0: uygulanmaz.
 # Silinen kullanicinin verisi yedekte kaldigi icin sure KVKK politikasiyla belirlenmelidir; bkz. docs\KVKK.md.
 $maxAgeDays = 0
+$maxTries = 20
 $testDb = 'fynora_yedek_deneme'
 $nullFile = 'NUL'
 
@@ -233,7 +234,17 @@ try {
   $temporary = @(($dump + '.eksik'), ($photos + '.eksik'))
 
   Say 'Veritabani yedegi aliniyor...'
-  Invoke-ToFile 'ssh' (Get-SshArguments $postgresId @('pg_dump', '-U', 'postgres', '-d', 'railway', '-Fc', '--no-owner', '--no-privileges')) $temporary[0]
+  # Railway'in SSH kapisi ara ara cevap vermiyor: yalnizca baglanti kurulamazsa bir sure yeniden denenir.
+  for ($attempt = 1; ; $attempt++) {
+    try {
+      Invoke-ToFile 'ssh' (Get-SshArguments $postgresId @('pg_dump', '-U', 'postgres', '-d', 'railway', '-Fc', '--no-owner', '--no-privileges')) $temporary[0]
+      break
+    } catch {
+      if ($attempt -ge $maxTries -or $_.Exception.Message -notmatch 'port 22|timed out|servis bilgisi alinamadi') { throw }
+      Say ('Baglanti kurulamadi (' + $attempt + '/' + $maxTries + '), 30 saniye sonra yeniden denenecek...') 'Yellow'
+      Start-Sleep -Seconds 30
+    }
+  }
   Say 'Fotograflar ve kanit dosyalari aliniyor...'
   $fileCount = Save-Photos $temporary[1]
 

@@ -1,5 +1,7 @@
 package com.fynora.claim.service;
 
+import com.fynora.report.service.DirectHandoverRules;
+import com.fynora.report.entity.ItemReport.ReportStatus;
 import com.fynora.claim.dto.DirectHandoverDtos.FinderClaimResponse;
 import com.fynora.claim.dto.MyClaimDetailResponse;
 import com.fynora.claim.entity.DirectHandover;
@@ -54,12 +56,13 @@ public class DirectClaimService {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final AuthRateLimiter rateLimiter;
+    private final DirectHandoverRules directRules;
 
     public DirectClaimService(OwnershipClaimRepository claimRepository, DirectHandoverRepository directRepository,
                               ItemReportRepository reportRepository, ClaimService claimService,
                               HandoverService handoverService, ClaimResponseMapper mapper,
                               CurrentUserService currentUserService, NotificationService notificationService,
-                              AuthRateLimiter rateLimiter) {
+                              AuthRateLimiter rateLimiter, DirectHandoverRules directRules) {
         this.claimRepository = claimRepository;
         this.directRepository = directRepository;
         this.reportRepository = reportRepository;
@@ -69,6 +72,7 @@ public class DirectClaimService {
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
         this.rateLimiter = rateLimiter;
+        this.directRules = directRules;
     }
 
     /** İlana gelen cevaplar; yalnızca ilanı veren kişi görür. */
@@ -88,6 +92,32 @@ public class DirectClaimService {
                 .sorted(Comparator.comparing(OwnershipClaim::getId))
                 .map(claim -> mapper.toFinderClaim(claim, user))
                 .toList();
+    }
+
+    /**
+     * Buluşma olmadıysa veya sahibi çıkmadıysa bulan kişi eşyayı görevliye bırakır. İlan ve kabul edilmiş cevap
+     * geçerli kalır; varsa kararlaştırılmış buluşma ve kodu silinir.
+     */
+    @Transactional
+    public void dropOff(Long reportId, String place) {
+        User user = currentUserService.requireCurrentUser();
+        ItemReport report = reportRepository.findForClaimUpdateById(reportId)
+                .orElseThrow(() -> ApiException.notFound("İlan bulunamadı."));
+        if (!isFinder(report, user)) {
+            throw ApiException.forbidden("Bu ilana erişim yetkiniz yok.");
+        }
+        if (report.getHandoverMode() != HandoverMode.IN_PERSON || (report.getStatus() != ReportStatus.PUBLISHED
+                && report.getStatus() != ReportStatus.PENDING_REVIEW)) {
+            throw ApiException.conflict("Bu ilanda eşya zaten elden verilmeyecek veya ilan kapandı.");
+        }
+        directRules.dropOff(report, place);
+        reportRepository.saveAndFlush(report);
+        claimRepository.findByItemReportId(reportId).stream()
+                .filter(claim -> claim.getStatus() == ClaimStatus.APPROVED)
+                .forEach(claim -> {
+                    directRepository.findByClaimId(claim.getId()).ifPresent(DirectHandover::clearMeeting);
+                    notificationService.notifyDroppedOff(claim);
+                });
     }
 
     @Transactional

@@ -67,6 +67,7 @@ Kurumu olmayan buluntu ilanında bulan kişi `handoverMode` seçer: `SECURITY_DE
 (elden vereceğim). Cevabı bulan kişi değerlendirir (`DirectClaimService`); elden teslimde yer ve saat iki tarafça
 kabul edilince sahibine 4 haneli kod gösterilir. `handoverMode` boş olan veya kurumu olan ilanlar yönetici onaylı akışta
 kalır. `FYNORA_DIRECT_HANDOVER=false` seçeneği yeni ilanlarda kapatır; açılmış ilanlar kendi yolunda tamamlanır.
+Buluşma olmazsa bulan kişi `drop-off` ile ilanı `SECURITY_DESK` yoluna çevirir; kabul edilmiş cevap geçerli kalır.
 Kategori adında kimlik, belge, kart veya takı geçen eşya elden verilemez.
 
 ## Yapılandırma ve Ortam Değişkenleri

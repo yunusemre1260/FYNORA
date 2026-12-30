@@ -107,9 +107,9 @@ export default function AppLayout() {
       <SkipLink />
       <header className="sticky top-0 z-40 border-b border-ink-100/80 bg-sand-50/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-7">
+          <div className="flex items-center gap-4 xl:gap-7">
             <Brand />
-            <nav className="hidden items-center gap-0.5 rounded-xl bg-ink-50/70 p-1 lg:flex">
+            <nav className="hidden items-center gap-0.5 whitespace-nowrap rounded-xl bg-ink-50/70 p-1 lg:flex lg:[&_svg]:hidden xl:[&_svg]:block">
               <NavLink to="/ilanlar" className={linkClass}><Compass {...iconProps} />İlanlar</NavLink>
               {session && userLinks.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}><l.icon {...iconProps} />{l.label}</NavLink>)}
               {session && canManage && <NavLink to="/yonetim" className={linkClass}><ShieldCheck {...iconProps} />Yönetim</NavLink>}

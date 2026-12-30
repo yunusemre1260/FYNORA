@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/ConfirmDialog';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, ArrowRight, Check, CheckCircle2, ChevronLeft, Flag, FolderTree, Plus, Printer, Sparkles, XCircle } from 'lucide-react';
@@ -216,8 +217,8 @@ export function AdminClaimDetailPage() {
   const load = useCallback(() => { claimApi.adminDetail(claimId).then(setClaim).catch((e) => setError(errorMessage(e))); }, [claimId]);
   useEffect(() => { load(); }, [load]);
   const act = async (action: 'approve' | 'reject' | 'handover' | 'revoke') => {
-    if (action === 'revoke' && !window.confirm('Onay geri alınsın mı? Bu talep reddedilir; bu onay yüzünden otomatik reddedilen diğer talepler yeniden incelemeye döner.')) return;
-    if (action === 'handover' && !window.confirm('Teslimi tamamlamak istediğinize emin misiniz? Bu işlem ilanı kapatır ve geri alınamaz.')) return;
+    if (action === 'revoke' && !(await askConfirm('Onay geri alınsın mı? Bu talep reddedilir; bu onay yüzünden otomatik reddedilen diğer talepler yeniden incelemeye döner.'))) return;
+    if (action === 'handover' && !(await askConfirm('Teslimi tamamlamak istediğinize emin misiniz? Bu işlem ilanı kapatır ve geri alınamaz.'))) return;
     setBusy(true); setError('');
     try {
       if (action === 'approve') setClaim(await claimApi.approve(claimId, note.trim() || undefined));

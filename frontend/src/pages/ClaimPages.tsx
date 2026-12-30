@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/ConfirmDialog';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, XCircle } from 'lucide-react';
@@ -64,7 +65,7 @@ export function ClaimDetailPage() {
   if (!claim) return <div className="space-y-4"><ErrorBox message={error || 'Talep bulunamadı.'} /><Link to="/panel/taleplerim" className="link">Taleplerime dön</Link></div>;
 
   const cancel = async () => {
-    if (!window.confirm('Talebi iptal etmek istiyor musunuz?')) return;
+    if (!(await askConfirm('Talebi iptal etmek istiyor musunuz?'))) return;
     setBusy(true); setError('');
     try { await claimApi.cancel(claimId); load(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };

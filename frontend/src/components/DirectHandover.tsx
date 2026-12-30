@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, Hand, KeyRound, MapPin, ShieldCheck, TriangleAlert, XCircle } from 'lucide-react';
 import { claimApi } from '../services/endpoints';
@@ -150,8 +151,8 @@ function FinderClaimCard({ claim, number, mode, reload }: { claim: FinderClaim; 
         <div className="mt-4">
           <p className="mb-3 text-sm text-ink-600">Cevap doğru mu? Emin değilseniz kabul etmeyin.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => { if (window.confirm('Eşyanın sahibi bu kişi mi? Kabul edince diğer cevaplar kapanır.')) run(() => claimApi.finderAccept(claim.id)); }}><CheckCircle2 className="h-4 w-4" />Evet, onun</button>
-            <button type="button" className="btn-outline" disabled={busy} onClick={() => { if (window.confirm('Bu cevap reddedilsin mi? Aynı kişi bu ilana yeniden cevap yazamaz.')) run(() => claimApi.finderReject(claim.id)); }}><XCircle className="h-4 w-4" />Cevap yanlış</button>
+            <button type="button" className="btn-primary" disabled={busy} onClick={async () => { if (await askConfirm('Eşyanın sahibi bu kişi mi? Kabul edince diğer cevaplar kapanır.')) run(() => claimApi.finderAccept(claim.id)); }}><CheckCircle2 className="h-4 w-4" />Evet, onun</button>
+            <button type="button" className="btn-outline" disabled={busy} onClick={async () => { if (await askConfirm('Bu cevap reddedilsin mi? Aynı kişi bu ilana yeniden cevap yazamaz.')) run(() => claimApi.finderReject(claim.id)); }}><XCircle className="h-4 w-4" />Cevap yanlış</button>
           </div>
         </div>
       )}
@@ -165,7 +166,7 @@ function FinderClaimCard({ claim, number, mode, reload }: { claim: FinderClaim; 
               <button className="btn-primary mt-3 w-full" disabled={busy || code.length !== 4}><KeyRound className="h-4 w-4" />Eşyayı teslim ettim</button>
             </form>
           )}
-          <button type="button" className="btn-ghost w-full text-sm" disabled={busy} onClick={() => { if (window.confirm('Kabul geri alınsın mı? Bu kişinin talebi kapanır, diğer cevaplar yeniden açılır.')) run(() => claimApi.finderRevoke(claim.id)); }}>Gelmedi veya yanlış kişi: kabulü geri al</button>
+          <button type="button" className="btn-ghost w-full text-sm" disabled={busy} onClick={async () => { if (await askConfirm('Kabul geri alınsın mı? Bu kişinin talebi kapanır, diğer cevaplar yeniden açılır.')) run(() => claimApi.finderRevoke(claim.id)); }}>Gelmedi veya yanlış kişi: kabulü geri al</button>
         </div>
       )}
       {claim.status !== 'REJECTED' && <div className="mt-4 border-t border-ink-100 pt-4"><ProblemBox claimId={claim.id} reported={claim.problemReported} reload={reload} /></div>}
@@ -173,8 +174,29 @@ function FinderClaimCard({ claim, number, mode, reload }: { claim: FinderClaim; 
   );
 }
 
+/** Buluşma olmadıysa veya sahibi çıkmadıysa: eşya görevliye bırakılır, sahibi oradan alır. */
+function DropOffBox({ reportId, onDone }: { reportId: number; onDone: () => void }) {
+  const { busy, error, run } = useAction(onDone);
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState('');
+  if (!open) return (
+    <div>
+      <p className="text-sm leading-relaxed text-ink-600">Buluşamadınız mı veya sahibi çıkmadı mı? Eşyayı güvenliğe bırakabilirsiniz.</p>
+      <button type="button" className="btn-outline mt-3 w-full" onClick={() => setOpen(true)}><ShieldCheck className="h-4 w-4" />Buluşamadık, güvenliğe bıraktım</button>
+    </div>
+  );
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => claimApi.dropOff(reportId, place.trim())); }}>
+      {error && <ErrorBox message={error} />}
+      <Field label="Nereye bıraktınız?"><input className="input" maxLength={200} placeholder="Örn. A Blok güvenlik masası" value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
+      <p className="text-xs leading-relaxed text-ink-500">Önce eşyayı görevliye teslim edin, sonra kaydedin. Yeri yalnızca cevabını kabul ettiğiniz kişi görür; varsa buluşmanız iptal olur, ilan açık kalır.</p>
+      <div className="flex gap-2"><button className="btn-primary" disabled={busy || !place.trim()}>Kaydet</button><button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Vazgeç</button></div>
+    </form>
+  );
+}
+
 /** Bulan kişinin ilan sayfasında: gelen cevaplar ve teslim adımları. */
-export function FinderClaims({ reportId, mode, question, onChange }: { reportId: number; mode: HandoverMode; question?: string | null; onChange: () => void }) {
+export function FinderClaims({ reportId, mode, question, open, onChange }: { reportId: number; mode: HandoverMode; question?: string | null; open?: boolean; onChange: () => void }) {
   const [claims, setClaims] = useState<FinderClaim[] | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(() => { claimApi.forMyReport(reportId).then(setClaims).catch((e) => setError(errorMessage(e))); }, [reportId]);
@@ -187,6 +209,7 @@ export function FinderClaims({ reportId, mode, question, onChange }: { reportId:
       {!claims ? !error && <Spinner /> : claims.length === 0
         ? <p className="mt-4 text-sm text-ink-500">Henüz cevap yok. Biri cevap yazınca bildirim ve e-posta alırsınız.</p>
         : <ul className="mt-4 space-y-4">{claims.map((claim, i) => <FinderClaimCard key={claim.id} claim={claim} number={i + 1} mode={mode} reload={() => { load(); onChange(); }} />)}</ul>}
+      {open && mode === 'IN_PERSON' && <div className="mt-5 border-t border-ink-100 pt-5"><DropOffBox reportId={reportId} onDone={() => { load(); onChange(); }} /></div>}
     </section>
   );
 }
@@ -195,7 +218,7 @@ export function FinderClaims({ reportId, mode, question, onChange }: { reportId:
 export function OwnerHandover({ claim, direct, reload }: { claim: MyClaimDetail; direct: DirectInfo; reload: () => void }) {
   const { busy, error, run } = useAction(reload);
   const inPerson = direct.mode === 'IN_PERSON';
-  const received = () => { if (window.confirm('Eşyayı teslim aldınız mı? İlan kapanır ve bu işlem geri alınamaz.')) run(() => claimApi.received(claim.id)); };
+  const received = async () => { if (await askConfirm('Eşyayı teslim aldınız mı? İlan kapanır ve bu işlem geri alınamaz.')) run(() => claimApi.received(claim.id)); };
   if (claim.status === 'CANCELLED') return null;
   return (
     <div className="card space-y-5 p-6">

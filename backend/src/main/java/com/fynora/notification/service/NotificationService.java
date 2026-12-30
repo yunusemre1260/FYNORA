@@ -286,6 +286,13 @@ public class NotificationService {
                 + "Bir yanlışlık varsa sayfanızdan sorun bildirin.");
     }
 
+    /** Bırakılan yer bildirime yazılmaz; talep sayfasında görünür. */
+    @Transactional
+    public void notifyDroppedOff(OwnershipClaim claim) {
+        notifyOwner(claim, "Eşyanız görevliye bırakıldı", "Bulan kişi eşyayı elden vermek yerine bir görevliye "
+                + "bıraktı. Nereden alacağınızı talep sayfanızda görebilirsiniz.");
+    }
+
     /** Elden teslimde anlaşmazlık: karar süper yöneticiye kalır. */
     @Transactional
     public void notifyDirectProblem(OwnershipClaim claim) {

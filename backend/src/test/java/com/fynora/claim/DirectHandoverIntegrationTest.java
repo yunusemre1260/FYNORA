@@ -268,6 +268,41 @@ class DirectHandoverIntegrationTest {
         assertThat(em.find(ItemReport.class, report).getStatus()).isEqualTo(ReportStatus.PUBLISHED);
     }
 
+    @Test
+    void finderCanDropTheItemOffAfterAFailedMeeting() throws Exception {
+        long report = inPerson();
+        long claim = accepted(report);
+        call(put("/api/claims/" + claim + "/meeting"), finder, meeting(noon(1)));
+        call(patch("/api/claims/" + claim + "/meeting/accept"), owner, meeting(noon(1))).andExpect(status().isOk());
+        String url = "/api/reports/my/" + report + "/drop-off";
+        String place = "{\"place\":\"A Blok güvenlik masası\"}";
+        call(patch(url), owner, place).andExpect(status().isForbidden());
+        call(patch(url), finder, "{\"place\":\" \"}").andExpect(status().isBadRequest());
+        call(patch(url), finder, "{\"place\":\"0532 123 45 67\"}").andExpect(status().isBadRequest());
+        call(patch(url), finder, place).andExpect(status().isOk());
+        call(patch(url), finder, place).andExpect(status().isConflict());
+        call(get("/api/claims/my/" + claim), owner, null)
+                .andExpect(jsonPath("$.data.direct.mode").value("SECURITY_DESK"))
+                .andExpect(jsonPath("$.data.direct.dropOffPlace").value("A Blok güvenlik masası"))
+                .andExpect(jsonPath("$.data.direct.meeting").isEmpty());
+        call(get("/api/reports/" + report), other, null).andExpect(content().string(not(containsString("A Blok"))));
+        assertThat(notifications(owner, "OwnershipClaim")).singleElement()
+                .satisfies(n -> assertThat(n.getContent()).contains("görevliye").doesNotContain("A Blok"));
+        call(post("/api/claims/" + claim + "/received"), owner, null).andExpect(status().isOk());
+        assertThat(em.find(ItemReport.class, report).getStatus()).isEqualTo(ReportStatus.CLOSED);
+    }
+
+    @Test
+    void droppingOffWithoutAnyAnswerKeepsTheListingOpen() throws Exception {
+        long report = inPerson();
+        call(patch("/api/reports/my/" + report + "/drop-off"), finder, "{\"place\":\"Ana kapı güvenliği\"}")
+                .andExpect(status().isOk());
+        long claim = claim(owner, report);
+        call(patch("/api/claims/" + claim + "/finder/accept"), finder, null).andExpect(status().isOk());
+        call(get("/api/claims/my/" + claim), owner, null)
+                .andExpect(jsonPath("$.data.direct.dropOffPlace").value("Ana kapı güvenliği"));
+    }
+
     // --- Sorun, istatistik, kişisel veri ---
 
     @Test

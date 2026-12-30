@@ -1,3 +1,4 @@
+import { askConfirm } from '../components/ConfirmDialog';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Building2, Pencil, Plus, UserPlus, XCircle } from 'lucide-react';
 import { institutionApi } from '../services/endpoints';
@@ -72,7 +73,7 @@ export default function AdminInstitutionsPage() {
                     {item.managers.map((m) => (
                       <li key={m.userId} className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 px-3 py-2">
                         <span className="min-w-0 text-sm"><b>{m.fullName}</b> <span className="break-all text-ink-400">{m.email}</span></span>
-                        <button className="flex shrink-0 items-center gap-1 text-xs font-semibold text-red-600" disabled={busy} onClick={() => { if (window.confirm(`${m.fullName} artık bu kurumu yönetemeyecek. Emin misiniz?`)) run(() => institutionApi.removeManager(item.id, m.userId)); }}><XCircle className="h-3.5 w-3.5" />Kaldır</button>
+                        <button className="flex shrink-0 items-center gap-1 text-xs font-semibold text-red-600" disabled={busy} onClick={async () => { if (await askConfirm(`${m.fullName} artık bu kurumu yönetemeyecek. Emin misiniz?`)) run(() => institutionApi.removeManager(item.id, m.userId)); }}><XCircle className="h-3.5 w-3.5" />Kaldır</button>
                       </li>
                     ))}
                   </ul>
