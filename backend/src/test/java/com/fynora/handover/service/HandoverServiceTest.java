@@ -66,7 +66,8 @@ class HandoverServiceTest {
 
     @BeforeEach
     void setUp() {
-        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository);
+        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository,
+                org.mockito.Mockito.mock(com.fynora.claim.repository.DirectHandoverRepository.class));
         handoverService = new HandoverService(claimRepository, handoverRepository, reportRepository, matchRepository,
                 accessService, mapper, currentUserService, notificationService);
         lenient().when(evidenceRepository.findByClaimIdOrderByIdAsc(anyLong())).thenReturn(List.of());

@@ -14,7 +14,8 @@ export function targetOf(n: Notification): string | null {
   if (n.referenceType === 'PrivacyAnswer') return '/panel/kvkk';
   if (n.referenceType === 'MatchSuggestion') return '/panel/ilanlarim';
   if (n.referenceType === 'FlaggedReport') return n.referenceId ? `/yonetim/ilanlar/${n.referenceId}` : null;
-  if (n.referenceType === 'ItemReport') return n.referenceId ? `/panel/ilanlarim/${n.referenceId}` : null;
+  if (n.referenceType === 'DirectProblem') return n.referenceId ? `/yonetim/talepler/${n.referenceId}` : null;
+  if (n.referenceType === 'ItemReport' || n.referenceType === 'FoundReport') return n.referenceId ? `/panel/ilanlarim/${n.referenceId}` : null;
   if (n.referenceType !== 'OwnershipClaim' || !n.referenceId) return null;
   const forManager = n.type === 'CLAIM_CREATED' || n.type === 'CLAIM_SUBMITTED' || n.type === 'CLAIM_CANCELLED';
   return `${forManager ? '/yonetim/talepler' : '/panel/taleplerim'}/${n.referenceId}`;

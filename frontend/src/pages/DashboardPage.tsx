@@ -15,7 +15,7 @@ interface Task { key: string; icon: LucideIcon; title: string; text: string; to:
 /** Kullanıcının kendisinin yapması gereken işler, en önemlisi önce. */
 export function tasksFor(reports: ReportSummary[], claims: ClaimSummary[], unread: number): Task[] {
   return [
-    ...claims.filter((c) => c.status === 'APPROVED').map((c) => ({ key: `c${c.id}`, icon: KeyRound, title: `Eşyanızı teslim alın: ${c.reportTitle}`, text: 'Talebiniz onaylandı. Teslim bilgilerine bakıp kuruma gidin.', to: `/panel/taleplerim/${c.id}`, action: 'Teslim bilgileri' })),
+    ...claims.filter((c) => c.status === 'APPROVED').map((c) => ({ key: `c${c.id}`, icon: KeyRound, title: `Eşyanızı teslim alın: ${c.reportTitle}`, text: c.institutionId ? 'Talebiniz onaylandı. Teslim bilgilerine bakıp kuruma gidin.' : 'Cevabınız kabul edildi. Teslim yerine ve saatine bakın.', to: `/panel/taleplerim/${c.id}`, action: 'Teslim bilgileri' })),
     ...reports.filter((r) => r.status === 'REJECTED').map((r) => ({ key: `r${r.id}`, icon: FilePenLine, title: `İlanınızı düzeltin: ${r.title}`, text: 'İlan yayınlanmadı. Nedenine bakıp düzeltirseniz yeniden incelenir.', to: `/panel/ilanlarim/${r.id}`, action: 'Nedenini gör' })),
     ...(unread > 0 ? [{ key: 'n', icon: Bell, title: `${unread} okunmamış bildiriminiz var`, text: 'Yeni eşleşme veya talep haberi olabilir.', to: '/panel/bildirimler', action: 'Bildirimleri aç' }] : []),
   ];
@@ -72,7 +72,7 @@ export default function DashboardPage() {
               </ul>
             )}
             {tasks.length === 0 && !isNew && <p className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50 p-5 text-sm font-medium text-brand-900"><CheckCircle2 className="h-5 w-5 shrink-0" />Şu an yapmanız gereken bir şey yok. Yeni bir gelişme olunca burada görürsünüz.</p>}
-            {waiting && <p className="mt-3 flex items-center gap-3 px-1 text-sm text-ink-500"><Hourglass className="h-4 w-4 shrink-0" />{waiting} kurum yetkilisinin incelemesini bekliyor.</p>}
+            {waiting && <p className="mt-3 flex items-center gap-3 px-1 text-sm text-ink-500"><Hourglass className="h-4 w-4 shrink-0" />{waiting} inceleme bekliyor.</p>}
             <div className={`grid gap-3 sm:grid-cols-2 ${isNew && tasks.length === 0 ? '' : 'mt-5'}`}>
               <Link to="/panel/ilan/yeni?type=LOST" className="btn-brand justify-start px-5 py-4 text-base"><Search className="h-5 w-5" />Eşyamı kaybettim</Link>
               <Link to="/panel/ilan/yeni?type=FOUND" className="btn-outline justify-start px-5 py-4 text-base"><PackageSearch className="h-5 w-5" />Bir eşya buldum</Link>

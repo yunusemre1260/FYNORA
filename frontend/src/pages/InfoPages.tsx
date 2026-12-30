@@ -24,17 +24,18 @@ export function PrivacyPage() {
             <li><b>Hesap</b> (ad soyad, e-posta, şifrenizin geri çevrilemeyen özeti): hesabınızı açmak ve oturumunuzu korumak için. Sebep: hizmet sözleşmesinin kurulması ve ifası (m. 5/2-c).</li>
             <li><b>İlan</b> (başlık, açıklama, konum, tarih, fotoğraf, ayırt edici özellikler): ilanı yayımlamak ve benzer ilanlarla karşılaştırmak için. Sebep: m. 5/2-c.</li>
             <li><b>Sahiplik talebi</b> (açıklama, doğrulama bilgileri, kanıtlar): eşyanın gerçek sahibini belirlemek için. Sebep: m. 5/2-c ve bir hakkın tesisi veya korunması (m. 5/2-e).</li>
-            <li><b>Teslim</b> (teslim eden ve alan kişi, tarih, onay kodu): teslimi kanıtlayabilmek için. Sebep: m. 5/2-e.</li>
+            <li><b>Teslim</b> (teslim eden ve alan kişi, tarih, onay kodu; kurumsuz teslimde buluşma yeri ve saati ile bildirdiğiniz sorun): teslimi kanıtlayabilmek için. Sebep: m. 5/2-e.</li>
             <li><b>Bildirimler:</b> ilan ve taleplerinizdeki gelişmeleri haber vermek için. E-posta bildirimlerini profilinizden kapatabilirsiniz. Sebep: m. 5/2-c.</li>
             <li><b>İlan bildirimi</b> (bildirdiğiniz ilan, seçtiğiniz sebep ve tarih): yalan veya uygunsuz ilanları ve kötüye kullanımı önlemek için. Sebep: meşru menfaat (m. 5/2-f).</li>
             <li><b>Güvenlik</b> (kısa süre bellekte tutulan IP adresi, yönetici erişim kayıtları): hesapları ve kayıtları korumak için. Sebep: meşru menfaat (m. 5/2-f).</li>
           </ul>
           <p>Verileriniz sitedeki formlarla elektronik ortamda toplanır. T.C. kimlik numarası, adres, telefon veya doğum tarihi istemiyoruz. Şu an açık rızaya dayanan bir işlem yoktur; bu nedenle sizden açık rıza istenmez.</p>
         </Section>
-        <Section title="Otomatik eşleştirme"><p>Sistem kayıp ve buluntu ilanlarını kategori, konum, tarih, marka, renk ve ayırt edici özelliklere bakarak karşılaştırır ve bir benzerlik puanı üretir. Puan tek başına sonuç doğurmaz; sahipliğe her zaman bir yetkili karar verir. Puana itiraz edebilirsiniz.</p></Section>
+        <Section title="Otomatik eşleştirme"><p>Sistem kayıp ve buluntu ilanlarını kategori, konum, tarih, marka, renk ve ayırt edici özelliklere bakarak karşılaştırır ve bir benzerlik puanı üretir. Puan tek başına sonuç doğurmaz; sahipliğe her zaman bir insan (kurum yetkilisi veya kurumsuz ilanda eşyayı bulan kişi) karar verir. Puana itiraz edebilirsiniz.</p></Section>
         <Section title="Kimler görebilir, kimlere aktarılır?">
           <p><b>Herkes:</b> yayındaki ilanın başlığı, açıklaması, konumu, tarihi, marka, renk ve modeli ile fotoğrafları. Adınız ve e-postanız ilanda gösterilmez.</p>
           <p><b>Yalnızca siz ve yetkili yönetici:</b> ayırt edici özellikler, doğrulama bilgileri ve kanıtlar. Bildirdiğiniz ilanın sahibi sizi görmez; adınızı yalnızca yetkili yönetici görür. Kurum yöneticisi yalnızca kendi kurumunun kayıtlarını görür.</p>
+          <p><b>Eşyayı bulan kişi:</b> kurumu olmayan bir ilanda “Bu benim” derseniz gizli soruya verdiğiniz cevabı ve eşyayı nerede, ne zaman kaybettiğinizi okur. Buluşma yerini ve saatini iki taraf da görür. Adınız, e-postanız ve teslim kodunuz ona gösterilmez.</p>
           <p><b>Hizmet sağlayıcılar:</b> site Vercel, sunucu, veritabanı ve fotoğraflar Railway altyapısındadır. E-postalar Brevo ile gönderilir; bunun için adınız ve e-postanız Brevo'ya iletilir. Bu sunucular yurt dışındadır.</p>
           <p>Yüklediğiniz fotoğraflardaki konum ve cihaz bilgisi kaydedilmeden önce otomatik silinir.</p>
         </Section>
@@ -53,12 +54,14 @@ export function PrivacyPage() {
 }
 
 const faq: { q: string; a: ReactNode }[] = [
-  { q: 'Bir eşya buldum. Ne yapmalıyım?', a: <>Eşyayı bulunduğunuz kurumun güvenlik veya kayıp eşya birimine teslim edin, ardından <Link className="link" to="/panel/ilan/yeni?type=FOUND">buluntu ilanı</Link> oluşturun. Para, ziynet gibi değerli eşyalarda kolluk kuvvetlerine bildirim gerekebilir.</> },
+  { q: 'Bir eşya buldum. Ne yapmalıyım?', a: <>En doğrusu eşyayı güvenliğe bırakıp <Link className="link" to="/panel/ilan/yeni?type=FOUND">buluntu ilanı</Link> vermektir. Eşya sizde kalacaksa ilanda “Bende, elden vereceğim” seçeneğini kullanabilirsiniz. Kimlik, kart, para ve değerli eşyayı elden vermeyin; güvenliğe veya polise bırakın.</> },
+  { q: 'Elden teslim nasıl oluyor?', a: 'İlana yalnızca sahibinin bileceği bir soru yazarsınız. Gelen cevabı doğru bulursanız kampüste kalabalık bir yer ve saat ayarlarsınız. Buluşunca sahibi ekranındaki 4 haneli kodu söyler, siz girersiniz ve ilan kapanır. Ad, telefon ve e-posta paylaşılmaz.' },
+  { q: 'Buluşmaya gelmedi veya bir sorun çıktı. Ne yapmalıyım?', a: 'Bulan kişi kabulü geri alabilir; iki taraf da “Sorun bildir” düğmesiyle yöneticiye yazabilir. Kendinizi güvende hissetmezseniz buluşmaya gitmeyin, acil durumda 112’yi arayın.' },
   { q: 'İlanda neyi yazmamalıyım?', a: 'Kimlik, kart veya telefon numarası ve yalnızca sahibinin bilebileceği ayrıntıları herkese açık açıklamaya yazmayın. Bu ayrıntılar için formdaki gizli alanı kullanın.' },
   { q: 'Kimlik veya banka kartı bulduysam fotoğrafını çekebilir miyim?', a: 'Kişinin adı, numarası ve yüzü görünmesin. Yalnızca kartın türünü ve bulunduğu yeri paylaşmanız yeterlidir.' },
   { q: 'Eşyamın bulunduğunu nasıl anlarım?', a: 'Kayıp ilanı açtığınızda sistem buluntu ilanlarını tarar ve benzer bir ilan çıkarsa sitedeki bildirimlerinize yazar ve size e-posta gönderir. E-posta alabilmek için adresinizi bir kez doğrulamanız gerekir; e-postaları Profil sayfasından kapatabilirsiniz.' },
-  { q: 'Eşleşme puanı eşyanın benim olduğunu gösterir mi?', a: 'Hayır. Puan yalnızca iki ilanın benzerliğini gösterir. Sahipliğe kurum yöneticisi, verdiğiniz bilgilere bakarak karar verir.' },
-  { q: 'Talebim onaylandı. Eşyayı nasıl alırım?', a: 'Talep sayfanızda teslim noktası yazar. Giderken kimliğinizi yanınızda götürün; teslim sırasında tutanak imzalamanız istenebilir.' },
+  { q: 'Eşleşme puanı eşyanın benim olduğunu gösterir mi?', a: 'Hayır. Puan yalnızca iki ilanın benzerliğini gösterir. Sahipliğe, verdiğiniz bilgilere bakarak kurum yöneticisi veya eşyayı bulan kişi karar verir.' },
+  { q: 'Talebim onaylandı. Eşyayı nasıl alırım?', a: 'Talep sayfanızda eşyayı nereden alacağınız yazar veya buluşma yeri ve saatini oradan ayarlarsınız. Kurumdan ya da güvenlikten alacaksanız kimliğiniz yanınızda olsun.' },
   { q: 'Şifremi unuttum. Ne yapmalıyım?', a: <><Link className="link" to="/sifremi-unuttum">Şifremi unuttum</Link> sayfasına e-postanızı yazın. Gelen bağlantı 2 dakika geçerlidir, hemen açın; görünmüyorsa spam klasörüne bakın.</> },
   { q: 'Hesabımı veya verilerimi nasıl silerim?', a: <>Profil sayfasının altındaki “Hesabı sil” bölümünü kullanın. Verilerinizin dökümünü aynı sayfadan indirebilir, diğer talepleriniz için <Link className="link" to="/panel/kvkk">KVKK başvurusu</Link> yapabilirsiniz.</> },
   { q: 'İlanım neden incelemede?', a: 'Çok kısa, bağlantı içeren veya telefon, e-posta, kimlik numarası gibi bilgiler taşıyan ilanlar yayımlanmadan önce yöneticiye gider. Birkaç farklı kişi ilanda kişisel bilgi veya uygunsuz içerik bildirirse ilan karar verilene kadar gizlenir.' },

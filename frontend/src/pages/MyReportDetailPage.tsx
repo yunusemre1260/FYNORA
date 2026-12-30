@@ -6,6 +6,7 @@ import { errorMessage } from '../services/api';
 import type { MatchDetail, MatchSummary, MyReportDetail } from '../types/api';
 import { badgeForReportStatus, confidenceText, formatDay, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { ErrorBox, FILE_SAFETY_ERROR, FileSafetyCheck, PageHeader, Spinner } from '../components/ui';
+import { FinderClaims, handoverModeLabel } from '../components/DirectHandover';
 import ScoreBreakdown from '../components/ScoreBreakdown';
 import SecureImage from '../components/SecureImage';
 
@@ -68,6 +69,7 @@ export default function MyReportDetailPage() {
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {r.handoverMode && <FinderClaims reportId={reportId} mode={r.handoverMode} question={r.ownerQuestion} onChange={load} />}
           <div className="card p-6">
             <div className="mb-4 flex flex-wrap gap-2">
               <span className={`badge ${badgeForReportStatus(r.status)}`}>{reportStatusLabel[r.status]}</span>
@@ -75,7 +77,7 @@ export default function MyReportDetailPage() {
             </div>
             <p className="whitespace-pre-line leading-relaxed text-ink-600">{r.description}</p>
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik (gizli)', r.distinguishingFeatures ?? '—']].map(([k, v]) => (
+              {[['Kategori', `${r.categoryName}${r.subCategoryName ? ` / ${r.subCategoryName}` : ''}`], ['Konum', r.location], ['Olay tarihi', formatDay(r.incidentAt)], ['Marka', r.brand ?? '—'], ['Renk', r.color ?? '—'], ['Model', r.model ?? '—'], ['Ayırt edici özellik (gizli)', r.distinguishingFeatures ?? '—'], ...(r.handoverMode ? [['Eşya nerede', handoverModeLabel[r.handoverMode]]] : []), ...(detail.dropOffPlace ? [['Bırakılan yer (gizli)', detail.dropOffPlace]] : [])].map(([k, v]) => (
                 <div key={k}><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{k}</dt><dd className="text-sm font-medium">{v}</dd></div>
               ))}
             </dl>
@@ -136,7 +138,7 @@ export default function MyReportDetailPage() {
           )}
           <div className="card p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><ShieldCheck className="h-4 w-4 text-brand-600" />Sahiplik süreci</h2>
-            <p className="mt-2 text-xs leading-relaxed text-ink-400">Buluntu ilanlarında sahiplik talebi oluşturmak için ilgili ilan detay sayfasını kullanın. Talebiniz kurum yöneticisi tarafından incelenir; kullanıcılar arasında doğrudan iletişim yoktur.</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-400">{r.handoverMode ? 'Sorunuza gelen cevapları okuyup doğru olanı kabul edin. Adınız ve e-postanız karşı tarafa gösterilmez; anlaşmazlıkta “Sorun bildir” ile yöneticiye yazın.' : 'Buluntu ilanlarında sahiplik talebi oluşturmak için ilgili ilan detay sayfasını kullanın. Talebiniz kurum yöneticisi tarafından incelenir; kullanıcılar arasında doğrudan iletişim yoktur.'}</p>
             <Link to="/panel/taleplerim" className="link mt-3 inline-block text-sm">Taleplerimi gör</Link>
           </div>
         </div>

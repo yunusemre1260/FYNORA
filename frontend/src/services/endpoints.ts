@@ -1,6 +1,6 @@
 import { privacyNoticeVersion } from '../config/site';
 import { buildParams, del, get, patch, post, put } from './api';
-import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminPrivacyRequest, AdminStats, AuthResponse, Category, ClaimEvidence, ClaimSummary, FlagReason, FlaggedReport, InstitutionOption, ListingAllowance, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, PrivacyOverview, PrivacyRequest, PrivacyRequestType, ReportDetail, ReportFlag, ReportPayload, ReportSummary } from '../types/api';
+import type { AdminClaimDetail, AdminInstitution, AdminMatch, AdminPrivacyRequest, AdminStats, AuthResponse, Category, ClaimEvidence, FinderClaim, ClaimSummary, FlagReason, FlaggedReport, InstitutionOption, ListingAllowance, MatchDetail, MatchSummary, MyClaimDetail, MyReportDetail, Notification, Page, Photo, PrivacyOverview, PrivacyRequest, PrivacyRequestType, ReportDetail, ReportFlag, ReportPayload, ReportSummary } from '../types/api';
 
 export const authApi = {
   login: (email: string, password: string) => post<AuthResponse>('/auth/login', { email, password }),
@@ -81,7 +81,16 @@ export const claimApi = {
     const form = new FormData(); form.append('file', file); form.append('description', description);
     return post<ClaimEvidence>(`/claims/${id}/evidences`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
   },
-  adminList: (params: Record<string, unknown>) => get<Page<ClaimSummary & { claimantFullName: string }>>('/admin/claims', { params: buildParams(params) }),
+  forMyReport: (reportId: number) => get<FinderClaim[]>(`/reports/my/${reportId}/claims`),
+  finderAccept: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/accept`),
+  finderReject: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/reject`),
+  finderRevoke: (id: number) => patch<FinderClaim>(`/claims/${id}/finder/revoke`),
+  finderComplete: (id: number, code: string) => post<FinderClaim>(`/claims/${id}/finder/complete`, { code }),
+  proposeMeeting: (id: number, body: { place: string; meetingAt: string }) => put<void>(`/claims/${id}/meeting`, body),
+  acceptMeeting: (id: number, body: { place: string; meetingAt: string }) => patch<void>(`/claims/${id}/meeting/accept`, body),
+  received: (id: number) => post<MyClaimDetail>(`/claims/${id}/received`),
+  reportProblem: (id: number, note: string) => post<void>(`/claims/${id}/problem`, { note }),
+  adminList: (params: Record<string, unknown>) => get<Page<ClaimSummary & { claimantFullName: string; direct?: boolean }>>('/admin/claims', { params: buildParams(params) }),
   adminDetail: (id: number) => get<AdminClaimDetail>(`/admin/claims/${id}`),
   approve: (id: number, note?: string) => patch<AdminClaimDetail>(`/admin/claims/${id}/approve`, { note }),
   reject: (id: number, note?: string) => patch<AdminClaimDetail>(`/admin/claims/${id}/reject`, { note }),

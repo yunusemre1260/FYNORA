@@ -24,7 +24,17 @@ public record AdminClaimSummaryResponse(
         Long decidedBy,
         Instant decidedAt,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Kurumsuz ilan: kararı eşyayı bulan kişi verir. */
+        boolean direct) {
+
+    public AdminClaimSummaryResponse(Long id, ClaimStatus status, Long claimantId, String claimantFullName,
+                                     Long reportId, String reportTitle, ReportType reportType,
+                                     ReportStatus reportStatus, Long institutionId, String institutionName,
+                                     Long decidedBy, Instant decidedAt, Instant createdAt, Instant updatedAt) {
+        this(id, status, claimantId, claimantFullName, reportId, reportTitle, reportType, reportStatus, institutionId,
+                institutionName, decidedBy, decidedAt, createdAt, updatedAt, false);
+    }
 
     public static AdminClaimSummaryResponse of(OwnershipClaim claim) {
         return new AdminClaimSummaryResponse(
@@ -41,6 +51,7 @@ public record AdminClaimSummaryResponse(
                 claim.getDecidedBy() != null ? claim.getDecidedBy().getId() : null,
                 claim.getDecidedAt(),
                 claim.getCreatedAt(),
-                claim.getUpdatedAt());
+                claim.getUpdatedAt(),
+                claim.getItemReport().isDirectHandover());
     }
 }

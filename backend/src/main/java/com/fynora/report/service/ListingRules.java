@@ -25,18 +25,21 @@ public class ListingRules {
     private final InstitutionAccessService accessService;
     private final CurrentUserService currentUserService;
     private final EntityManager entityManager;
+    private final DirectHandoverRules directRules;
 
     /** @param dailyLimit 24 saatte verilebilecek ilan sayısı; 0 sınırsızdır. */
     public ListingRules(@Value("${fynora.listing.verified-email-required:false}") boolean verifiedEmailRequired,
                         @Value("${fynora.listing.daily-limit:0}") int dailyLimit,
                         ItemReportRepository reportRepository, InstitutionAccessService accessService,
-                        CurrentUserService currentUserService, EntityManager entityManager) {
+                        CurrentUserService currentUserService, EntityManager entityManager,
+                        DirectHandoverRules directRules) {
         this.verifiedEmailRequired = verifiedEmailRequired;
         this.dailyLimit = dailyLimit;
         this.reportRepository = reportRepository;
         this.accessService = accessService;
         this.currentUserService = currentUserService;
         this.entityManager = entityManager;
+        this.directRules = directRules;
     }
 
     /**
@@ -44,8 +47,10 @@ public class ListingRules {
      *
      * @param dailyLimit sınır yoksa {@code null}
      * @param nextAt     sınır dolduysa yeniden ilan verilebilecek an
+     * @param directHandover kurumsuz buluntu ilanında teslim yolu seçilebilir mi
      */
-    public record Allowance(boolean emailVerificationNeeded, Integer dailyLimit, Instant nextAt) {
+    public record Allowance(boolean emailVerificationNeeded, Integer dailyLimit, Instant nextAt,
+                            boolean directHandover) {
     }
 
     @Transactional(readOnly = true)
@@ -80,10 +85,10 @@ public class ListingRules {
     private Allowance allowanceOf(User user) {
         // Kurum görevlisi gün içinde teslim aldığı çok sayıda eşya için ilan açabilir.
         if (dailyLimit <= 0 || CurrentUserService.isSuperAdmin(user) || accessService.hasAnyManagerRole(user.getId())) {
-            return new Allowance(needsVerification(user), null, null);
+            return new Allowance(needsVerification(user), null, null, directRules.isEnabled());
         }
         var recent = reportRepository.findCreationTimes(user.getId(), Instant.now().minus(WINDOW));
         Instant nextAt = recent.size() < dailyLimit ? null : recent.get(recent.size() - dailyLimit).plus(WINDOW);
-        return new Allowance(needsVerification(user), dailyLimit, nextAt);
+        return new Allowance(needsVerification(user), dailyLimit, nextAt, directRules.isEnabled());
     }
 }

@@ -1,5 +1,12 @@
 package com.fynora.claim.service;
 
+import com.fynora.user.entity.User;
+import com.fynora.claim.repository.DirectHandoverRepository;
+import com.fynora.claim.entity.DirectHandover;
+import com.fynora.claim.dto.DirectHandoverDtos.MeetingResponse;
+import com.fynora.claim.dto.DirectHandoverDtos.FinderClaimResponse;
+import com.fynora.claim.dto.DirectHandoverDtos.DirectInfo;
+import com.fynora.claim.dto.DirectHandoverDtos.AdminDirectInfo;
 import com.fynora.claim.dto.AdminClaimDetailResponse;
 import com.fynora.claim.dto.ClaimEvidenceResponse;
 import com.fynora.claim.dto.HandoverResponse;
@@ -26,10 +33,13 @@ public class ClaimResponseMapper {
 
     private final ClaimEvidenceRepository evidenceRepository;
     private final HandoverRepository handoverRepository;
+    private final DirectHandoverRepository directRepository;
 
-    public ClaimResponseMapper(ClaimEvidenceRepository evidenceRepository, HandoverRepository handoverRepository) {
+    public ClaimResponseMapper(ClaimEvidenceRepository evidenceRepository, HandoverRepository handoverRepository,
+                               DirectHandoverRepository directRepository) {
         this.evidenceRepository = evidenceRepository;
         this.handoverRepository = handoverRepository;
+        this.directRepository = directRepository;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +64,8 @@ public class ClaimResponseMapper {
                 claim.getDecisionNote(),
                 handoverRepository.findByClaimId(claim.getId()).map(ClaimResponseMapper::toOwnerHandover).orElse(null),
                 claim.getCreatedAt(),
-                claim.getUpdatedAt());
+                claim.getUpdatedAt(),
+                toDirectInfo(claim));
     }
 
     @Transactional(readOnly = true)
@@ -84,7 +95,51 @@ public class ClaimResponseMapper {
                 claim.getDecisionNote(),
                 handoverRepository.findByClaimId(claim.getId()).map(ClaimResponseMapper::toAdminHandover).orElse(null),
                 claim.getCreatedAt(),
-                claim.getUpdatedAt());
+                claim.getUpdatedAt(),
+                toAdminDirectInfo(claim));
+    }
+
+    /** Bulan kişinin gördüğü cevap: talep sahibinin adı ve teslim kodu yoktur. */
+    @Transactional(readOnly = true)
+    public FinderClaimResponse toFinderClaim(OwnershipClaim claim, User finder) {
+        DirectHandover direct = directRepository.findByClaimId(claim.getId()).orElse(null);
+        boolean open = claim.getStatus() == ClaimStatus.PENDING || claim.getStatus() == ClaimStatus.APPROVED;
+        return new FinderClaimResponse(claim.getId(), claim.getStatus(), open ? claim.getJustification() : null,
+                open ? claim.getVerificationDetails() : null, claim.getCreatedAt(),
+                toMeeting(claim, direct, finder, false), direct != null && direct.getFinderProblem() != null);
+    }
+
+    private DirectInfo toDirectInfo(OwnershipClaim claim) {
+        ItemReport report = claim.getItemReport();
+        if (!report.isDirectHandover()) {
+            return null;
+        }
+        DirectHandover direct = directRepository.findByClaimId(claim.getId()).orElse(null);
+        return new DirectInfo(report.getHandoverMode(), report.getOwnerQuestion(),
+                claim.getStatus() == ClaimStatus.APPROVED ? report.getDropOffPlace() : null,
+                toMeeting(claim, direct, claim.getClaimant(), true),
+                direct != null && direct.getClaimantProblem() != null);
+    }
+
+    private AdminDirectInfo toAdminDirectInfo(OwnershipClaim claim) {
+        ItemReport report = claim.getItemReport();
+        if (!report.isDirectHandover()) {
+            return null;
+        }
+        DirectHandover direct = directRepository.findByClaimId(claim.getId()).orElseGet(() -> new DirectHandover(claim));
+        return new AdminDirectInfo(report.getHandoverMode(), report.getOwnerQuestion(), report.getDropOffPlace(),
+                direct.getPlace(), direct.getMeetingAt(), direct.getAcceptedAt() != null, direct.getFinderProblem(),
+                direct.getClaimantProblem());
+    }
+
+    private static MeetingResponse toMeeting(OwnershipClaim claim, DirectHandover direct, User viewer,
+                                             boolean withCode) {
+        if (direct == null || direct.getPlace() == null || claim.getStatus() != ClaimStatus.APPROVED) {
+            return null;
+        }
+        return new MeetingResponse(direct.getPlace(), direct.getMeetingAt(),
+                direct.getProposedBy() != null && direct.getProposedBy().getId().equals(viewer.getId()),
+                direct.getAcceptedAt() != null, withCode ? direct.getCode() : null);
     }
 
     public List<ClaimEvidenceResponse> loadEvidences(Long claimId) {

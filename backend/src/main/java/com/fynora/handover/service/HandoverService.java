@@ -99,7 +99,18 @@ public class HandoverService {
                     + "yalnızca onaylanmış talepler teslim edilebilir.");
         }
         ClaimAccessService.assertNotOwnClaim(manager, claim);
-        if (handoverRepository.existsByClaimId(claimId)) {
+        finish(claim, report, manager, notes);
+        notificationService.notifyHandoverCompleted(claim);
+        return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
+    }
+
+    /**
+     * Teslimi kaydeder, talebi tamamlar ve ilanı kapatır. Onaylı talep ve ilan çağıran tarafından kilitlenmiş,
+     * {@code performer}'ın yetkisi doğrulanmış olmalıdır.
+     */
+    @Transactional
+    public void finish(OwnershipClaim claim, ItemReport report, User performer, String notes) {
+        if (handoverRepository.existsByClaimId(claim.getId())) {
             throw ApiException.conflict("Bu talep için teslim zaten tamamlanmış.");
         }
         String validatedNotes = validateNotes(notes);
@@ -110,7 +121,7 @@ public class HandoverService {
 
         Handover handover = new Handover();
         handover.setClaim(claim);
-        handover.setPerformedBy(manager);
+        handover.setPerformedBy(performer);
         handover.setReceivedBy(claim.getClaimant());
         handover.setHandedOverAt(now);
         handover.setConfirmationCode(generateConfirmationCode());
@@ -132,11 +143,9 @@ public class HandoverService {
         expireRemainingPendingSuggestions(report.getId(), acceptedSuggestionIds);
 
         // İlandaki diğer aktif talepler tutarlı biçimde reddedilir.
-        rejectOtherClaims(report.getId(), claimId, manager, now);
+        rejectOtherClaims(report.getId(), claim.getId(), performer, now);
 
         flushWithConflictHandling();
-        notificationService.notifyHandoverCompleted(claim);
-        return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
     }
 
     /**

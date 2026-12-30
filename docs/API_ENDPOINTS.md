@@ -114,6 +114,13 @@ Güncelleme (`PUT`) gövdesi aynıdır ancak `institutionId` içermez.
 | PATCH | `/api/claims/{id}/cancel` | Talep sahibi | Talebi iptal eder (`PENDING`/`APPROVED` → `CANCELLED`) |
 | POST | `/api/claims/{id}/evidences` | Talep sahibi | Dosya kanıtı ekler (`multipart`: `file`, `description`) |
 | GET | `/api/claims/{id}/evidences/{evidenceId}` | Sahip / yönetici / SUPER_ADMIN | Kanıt dosyasını indirir |
+| GET | `/api/reports/my/{id}/claims` | İlan sahibi | Kurumsuz ilana gelen cevaplar (ad ve teslim kodu yok) |
+| PATCH | `/api/claims/{id}/finder/accept`, `/reject`, `/revoke` | Bulan kişi | Cevabı kabul eder, reddeder veya kabulü geri alır |
+| PUT | `/api/claims/{id}/meeting` | Bulan kişi / talep sahibi | Buluşma önerir (`{place, meetingAt}`); 14 gün içinde, 08.00–20.00 |
+| PATCH | `/api/claims/{id}/meeting/accept` | Öneriyi alan taraf | Görülen yer ve saati kabul eder; öneri değiştiyse 409 |
+| POST | `/api/claims/{id}/finder/complete` | Bulan kişi | Sahibin söylediği kodla teslimi tamamlar (`{code}`, 15 dakikada 5 deneme) |
+| POST | `/api/claims/{id}/received` | Talep sahibi | Teslim aldığını bildirir |
+| POST | `/api/claims/{id}/problem` | Bulan kişi / talep sahibi | Sorunu SUPER_ADMIN'e iletir (`{note}`) |
 | GET | `/api/admin/claims` | Kurum yöneticisi (kendi kurumu) / SUPER_ADMIN | Talep listesi (`status`, `institutionId`, `reportId`, `page`, `size`, `sort`) |
 | GET | `/api/admin/claims/{id}` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Talep detayı (kanıtlar, karar, teslim ve onay kodu) |
 | PATCH | `/api/admin/claims/{id}/approve` | Kurum yöneticisi (ilgili kurum) / SUPER_ADMIN | Talebi onaylar (`PENDING → APPROVED`, opsiyonel `{note}`) |

@@ -9,6 +9,7 @@ Teknik uygulamayı anlatır; hukuki görüş değildir. **[HUKUK]** işaretli ma
 | İlan metni, konum, fotoğraf (ve listedeki 20 piksellik bulanık önizlemesi) | İlan ve eşleştirme | Metin ve konum evet, fotoğraf hayır | Yayındaysa herkes | PostgreSQL, Railway Bucket | m. 5/2-c | Hesap silinince veya süre dolunca |
 | Ayırt edici özellikler, gizli not | Eşleştirme (yalnızca ilki) ve doğrulama | Hayır | İlan sahibi, yetkili yönetici | PostgreSQL | m. 5/2-c, e | İlanla birlikte |
 | Sahiplik talebi ve kanıtlar | Gerçek sahibi belirlemek | Talep için evet, kanıt hayır | Talep sahibi, yetkili yönetici | PostgreSQL, Railway Bucket | m. 5/2-c, e | Hesap silinince veya süre dolunca |
+| Doğrudan teslim: gizli soru ve cevabı, bırakılan yer, buluşma yeri ve saati, bildirilen sorun | Kurumsuz ilanda eşyayı sahibine ulaştırmak | Yalnızca bu yolda | Soru herkese açık; cevabı bulan kişi ve yetkili yönetici; bırakılan yeri cevabı kabul edilen kişi | PostgreSQL | m. 5/2-c, e | Teslim olunca buluşma silinir; kalanı taleple birlikte |
 | Teslim kaydı, alanın adı | Teslimi ispat | Evet | Yönetici; hesabı silinen kişinin adı hiçbir ekranda görünmez | PostgreSQL | m. 5/2-e | Süre dolunca |
 | Bildirimler | Bilgilendirme | Evet | Kullanıcı | PostgreSQL | m. 5/2-c | Hesap silinince veya süre dolunca |
 | İlan bildirimi (bildiren, sebep, tarih) | Yalan ve uygunsuz ilanı, haksız bildirimi önlemek | Yalnızca bildirimde | Yetkili yönetici; ilan sahibi görmez | PostgreSQL | m. 5/2-f | Bildirenin hesabı veya ilan silinince |
@@ -44,6 +45,9 @@ Süre yazmak canlıda **kalıcı silme** başlatır: önce yedek alın. İş, su
 
 ## Otomatik sonuçlar
 Üç farklı kişi kişisel bilgi veya uygunsuz içerik bildirirse ilan karar verilene kadar gizlenir; ilan sahibine haber verilir ve son kararı yönetici verir. Üç bildirimi haksız bulunan kişinin sonraki bildirimleri eşiğe sayılmaz [HUKUK].
+
+## Doğrudan teslim [HUKUK]
+Kurumsuz ilanda taraflar birbirinin adını, e-postasını ve telefonunu görmez; cevaplarda bu bilgiler sunucuda reddedilir. Türk Medeni Kanunu m. 769 kamuya açık yerde bulunan eşyanın görevliye bırakılmasını, değeri yüksek eşyanın kolluğa bildirilmesini öngörür. Elden teslim seçeneği gerçek kullanıcılara açılmadan önce bir hukukçu tarafından değerlendirilmelidir; gerekirse `FYNORA_DIRECT_HANDOVER=false` ile kapatılır.
 
 ## Hesap silme
 Kullanıcı Profil sayfasından şifresiyle siler. Başkasının sonuçlanmamış talebi olan ilan varsa ve yönetici hesaplarında silme durdurulur. Tamamlanmış teslim varsa talep içeriği silinir, teslim kaydı ve alanın adı kalır.

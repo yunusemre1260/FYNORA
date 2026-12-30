@@ -26,6 +26,9 @@ public class AdminStatsService {
     static final int LIST_SIZE = 5;
     private static final String SCOPE = " and (:allInstitutions = true or x.institution.id in :institutionIds)";
 
+    /** Tarafların kendi yürüttüğü teslimler yöneticinin iş listesine girmez. */
+    private static final String MANAGED_ONLY = " and x.itemReport.handoverMode is null";
+
     private final EntityManager entityManager;
     private final CurrentUserService currentUserService;
     private final InstitutionAccessService accessService;
@@ -46,7 +49,7 @@ public class AdminStatsService {
             throw ApiException.forbidden("İstatistikler için kurum yöneticisi yetkiniz yok.");
         }
         long publishedFound = countReports(ReportType.FOUND, all, ids);
-        long returned = countClaims(ClaimStatus.COMPLETED, all, ids);
+        long returned = countClaims(ClaimStatus.COMPLETED, all, ids, "");
         long handled = publishedFound + returned;
         return new AdminStatsResponse(
                 countReports(ReportType.LOST, all, ids),
@@ -57,8 +60,8 @@ public class AdminStatsService {
                         .setParameter("allInstitutions", all)
                         .setParameter("institutionIds", ids)
                         .getSingleResult(),
-                countClaims(ClaimStatus.PENDING, all, ids),
-                countClaims(ClaimStatus.APPROVED, all, ids),
+                countClaims(ClaimStatus.PENDING, all, ids, MANAGED_ONLY),
+                countClaims(ClaimStatus.APPROVED, all, ids, MANAGED_ONLY),
                 returned,
                 handled == 0 ? null : (int) Math.round(100.0 * returned / handled),
                 topLostCategories(all, ids),
@@ -84,9 +87,9 @@ public class AdminStatsService {
                 .getSingleResult();
     }
 
-    private long countClaims(ClaimStatus status, boolean all, List<Long> ids) {
+    private long countClaims(ClaimStatus status, boolean all, List<Long> ids, String filter) {
         return entityManager.createQuery(
-                        "select count(x) from OwnershipClaim x where x.status = :status" + SCOPE, Long.class)
+                        "select count(x) from OwnershipClaim x where x.status = :status" + filter + SCOPE, Long.class)
                 .setParameter("status", status)
                 .setParameter("allInstitutions", all)
                 .setParameter("institutionIds", ids)

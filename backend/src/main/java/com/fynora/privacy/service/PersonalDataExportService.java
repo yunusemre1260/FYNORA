@@ -1,5 +1,7 @@
 package com.fynora.privacy.service;
 
+import com.fynora.claim.repository.DirectHandoverRepository;
+import com.fynora.claim.entity.DirectHandover;
 import com.fynora.claim.entity.OwnershipClaim;
 import com.fynora.claim.repository.ClaimEvidenceRepository;
 import com.fynora.claim.repository.OwnershipClaimRepository;
@@ -38,6 +40,7 @@ public class PersonalDataExportService {
     private final PrivacyNoticeViewRepository noticeRepository;
     private final PrivacyRequestRepository requestRepository;
     private final ReportFlagRepository flagRepository;
+    private final DirectHandoverRepository directRepository;
 
     public PersonalDataExportService(CurrentUserService currentUserService, AuthRateLimiter rateLimiter,
                                      ItemReportRepository reportRepository, OwnershipClaimRepository claimRepository,
@@ -46,7 +49,8 @@ public class PersonalDataExportService {
                                      NotificationRepository notificationRepository,
                                      PrivacyNoticeViewRepository noticeRepository,
                                      PrivacyRequestRepository requestRepository,
-                                     ReportFlagRepository flagRepository) {
+                                     ReportFlagRepository flagRepository,
+                                     DirectHandoverRepository directRepository) {
         this.currentUserService = currentUserService;
         this.rateLimiter = rateLimiter;
         this.reportRepository = reportRepository;
@@ -57,6 +61,7 @@ public class PersonalDataExportService {
         this.noticeRepository = noticeRepository;
         this.requestRepository = requestRepository;
         this.flagRepository = flagRepository;
+        this.directRepository = directRepository;
     }
 
     @Transactional(readOnly = true)
@@ -73,6 +78,9 @@ public class PersonalDataExportService {
                         .map(view -> fields("surum", view.getVersion(), "gosterildi", view.getShownAt())).toList(),
                 "ilanlar", reportRepository.findByReporterId(id).stream().map(this::report).toList(),
                 "sahiplikTalepleri", claimRepository.findByClaimantId(id).stream().map(this::claim).toList(),
+                "bulduklarinizinTeslimi", directRepository.findByClaimItemReportReporterIdOrderByIdAsc(id).stream()
+                        .map(d -> fields("ilanNo", d.getClaim().getItemReport().getId(), "bulusmaYeri", d.getPlace(),
+                                "bulusmaSaati", d.getMeetingAt(), "bildirdiginizSorun", d.getFinderProblem())).toList(),
                 "bildirdiginizIlanlar", flagRepository.findByUserIdOrderByIdAsc(id).stream()
                         .map(f -> fields("ilanNo", f.getItemReport().getId(), "sebep", f.getReason(),
                                 "sonuc", f.getStatus(), "tarih", f.getCreatedAt())).toList(),
@@ -87,7 +95,8 @@ public class PersonalDataExportService {
         return fields("no", r.getId(), "tur", r.getType(), "durum", r.getStatus(), "baslik", r.getTitle(),
                 "aciklama", r.getDescription(), "konum", r.getLocation(), "olayTarihi", r.getIncidentAt(),
                 "marka", r.getBrand(), "renk", r.getColor(), "model", r.getModel(),
-                "ayirtEdiciOzellikler", r.getDistinguishingFeatures(), "incelemeNotu", r.getModerationNote(),
+                "ayirtEdiciOzellikler", r.getDistinguishingFeatures(), "teslimYolu", r.getHandoverMode(),
+                "birakilanYer", r.getDropOffPlace(), "gizliSoru", r.getOwnerQuestion(), "incelemeNotu", r.getModerationNote(),
                 "olusturulma", r.getCreatedAt(),
                 "fotograflar", r.getPhotos().stream().map(p -> fields("yuklenme", p.getCreatedAt(),
                         "aciklama", p.getCaption(), "adres", "/api/reports/" + r.getId() + "/photos/" + p.getId()))
@@ -96,12 +105,16 @@ public class PersonalDataExportService {
 
     private Map<String, Object> claim(OwnershipClaim c) {
         Handover handover = handoverRepository.findByClaimId(c.getId()).orElse(null);
+        DirectHandover direct = directRepository.findByClaimId(c.getId()).orElse(null);
         return fields("no", c.getId(), "ilan", c.getItemReport().getTitle(), "durum", c.getStatus(),
                 "aciklama", c.getJustification(), "dogrulamaBilgileri", c.getVerificationDetails(),
                 "kararNotu", c.getDecisionNote(), "kararTarihi", c.getDecidedAt(), "olusturulma", c.getCreatedAt(),
                 "kanitlar", evidenceRepository.findByClaimIdOrderByIdAsc(c.getId()).stream()
                         .map(e -> fields("aciklama", e.getDescription(), "adres", e.getStorageKey() == null ? null
                                 : "/api/claims/" + c.getId() + "/evidences/" + e.getId())).toList(),
+                "bulusmaYeri", direct == null ? null : direct.getPlace(),
+                "bulusmaSaati", direct == null ? null : direct.getMeetingAt(),
+                "bildirdiginizSorun", direct == null ? null : direct.getClaimantProblem(),
                 "teslimTarihi", handover == null ? null : handover.getHandedOverAt());
     }
 

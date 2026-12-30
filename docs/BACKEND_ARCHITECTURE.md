@@ -58,8 +58,16 @@ sırasıyla uygulanır (tümü idempotent):
 8. `docs/migrations/2026-12-29_drop_user_phone.sql`
 9. `docs/migrations/2026-12-29_report_photo_preview.sql`
 10. `docs/migrations/2026-12-30_report_flags.sql`
+11. `docs/migrations/2026-12-30_direct_handover.sql`
 
 Mevcut CHECK/FK/UNIQUE kısıtları korunur; canlı veri silinmez.
+
+## Doğrudan teslim (kurumsuz ilan)
+Kurumu olmayan buluntu ilanında bulan kişi `handoverMode` seçer: `SECURITY_DESK` (güvenliğe bıraktım) veya `IN_PERSON`
+(elden vereceğim). Cevabı bulan kişi değerlendirir (`DirectClaimService`); elden teslimde yer ve saat iki tarafça
+kabul edilince sahibine 4 haneli kod gösterilir. `handoverMode` boş olan veya kurumu olan ilanlar yönetici onaylı akışta
+kalır. `FYNORA_DIRECT_HANDOVER=false` seçeneği yeni ilanlarda kapatır; açılmış ilanlar kendi yolunda tamamlanır.
+Kategori adında kimlik, belge, kart veya takı geçen eşya elden verilemez.
 
 ## Yapılandırma ve Ortam Değişkenleri
 - `JWT_SECRET`: en az 32 bayt HS256 anahtarı (zorunlu, koda/yaml'a yazılmaz).

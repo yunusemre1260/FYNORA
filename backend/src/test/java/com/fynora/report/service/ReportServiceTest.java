@@ -85,7 +85,8 @@ class ReportServiceTest {
         InstitutionAccessService accessService = new InstitutionAccessService(membershipRepository);
         reportService = new ReportService(reportRepository, photoRepository, categoryService,
                 institutionRepository, accessService, new ReportModerationService(), currentUserService,
-                matchDispatcher, claimRepository, notificationService, listingRules, flagService);
+                matchDispatcher, claimRepository, notificationService, listingRules, flagService,
+                new DirectHandoverRules(true));
         lenient().when(photoRepository.findByItemReportIdOrderByDisplayOrderAsc(anyLong())).thenReturn(List.of());
     }
 

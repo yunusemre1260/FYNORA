@@ -52,6 +52,11 @@ public class ItemReport extends BaseEntity {
         PENDING_REVIEW, PUBLISHED, REJECTED, CLOSED, ARCHIVED
     }
 
+    /** Kurumu olmayan buluntu ilanında teslim yolu; boşsa talebe yönetici karar verir. */
+    public enum HandoverMode {
+        SECURITY_DESK, IN_PERSON
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private ReportType type;
@@ -117,11 +122,51 @@ public class ItemReport extends BaseEntity {
     @OneToMany(mappedBy = "itemReport", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
     private List<ReportPhoto> photos = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "handover_mode", length = 20)
+    private HandoverMode handoverMode;
+
+    /** Eşyanın bırakıldığı yer; herkese açık yanıtta yer almaz, cevabı kabul edilen kişiye gösterilir. */
+    @Column(name = "drop_off_place", length = 200)
+    private String dropOffPlace;
+
+    /** Yalnızca gerçek sahibin cevaplayabileceği soru; soru herkese açıktır, cevap bulan kişiye gider. */
+    @Column(name = "owner_question", length = 300)
+    private String ownerQuestion;
+
     /** İçindeki kişisel veri silindiyse dolu; satır bağlı kayıtlar için kalır. */
     @Column(name = "anonymized_at")
     private Instant anonymizedAt;
 
     public ItemReport() {
+    }
+
+    public boolean isDirectHandover() {
+        return handoverMode != null;
+    }
+
+    public HandoverMode getHandoverMode() {
+        return handoverMode;
+    }
+
+    public void setHandoverMode(HandoverMode handoverMode) {
+        this.handoverMode = handoverMode;
+    }
+
+    public String getDropOffPlace() {
+        return dropOffPlace;
+    }
+
+    public void setDropOffPlace(String dropOffPlace) {
+        this.dropOffPlace = dropOffPlace;
+    }
+
+    public String getOwnerQuestion() {
+        return ownerQuestion;
+    }
+
+    public void setOwnerQuestion(String ownerQuestion) {
+        this.ownerQuestion = ownerQuestion;
     }
 
     public Instant getAnonymizedAt() {

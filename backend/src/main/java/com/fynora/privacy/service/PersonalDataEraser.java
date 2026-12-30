@@ -69,7 +69,7 @@ public class PersonalDataEraser {
     public void eraseReport(ItemReport report) {
         Long id = report.getId();
         discard(report.getPhotos().stream().map(ReportPhoto::getStorageKey).toList());
-        update("delete from Notification n where n.referenceType in ('ItemReport', 'FlaggedReport') "
+        update("delete from Notification n where n.referenceType in ('ItemReport', 'FlaggedReport', 'FoundReport') "
                 + "and n.referenceId = :id", id);
         update("delete from ReportFlag f where f.itemReport.id = :id", id);
         if (claimRepository.findByItemReportId(id).isEmpty()) {
@@ -96,6 +96,8 @@ public class PersonalDataEraser {
             report.setDistinguishingFeatures(null);
             report.setModerationNote(null);
             report.setPrivateDetail(null);
+            report.setDropOffPlace(null);
+            report.setOwnerQuestion(null);
             report.getPhotos().clear();
             report.setAnonymizedAt(Instant.now());
             if (report.getStatus() == ReportStatus.PUBLISHED || report.getStatus() == ReportStatus.PENDING_REVIEW) {
@@ -111,8 +113,9 @@ public class PersonalDataEraser {
         List<ClaimEvidence> evidences = evidenceRepository.findByClaimId(claim.getId());
         discard(evidences.stream().map(ClaimEvidence::getStorageKey).toList());
         evidenceRepository.deleteAllInBatch(evidences);
-        update("delete from Notification n where n.referenceType = 'OwnershipClaim' and n.referenceId = :id",
-                claim.getId());
+        update("delete from Notification n where n.referenceType in ('OwnershipClaim', 'DirectProblem') "
+                + "and n.referenceId = :id", claim.getId());
+        update("delete from DirectHandover d where d.claim.id = :id", claim.getId());
         if (handoverRepository.existsByClaimId(claim.getId())) {
             claim.setJustification(ERASED);
             claim.setVerificationDetails(null);

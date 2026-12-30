@@ -1,5 +1,6 @@
 package com.fynora.claim.dto;
 
+import com.fynora.claim.dto.DirectHandoverDtos.DirectInfo;
 import com.fynora.claim.entity.OwnershipClaim.ClaimStatus;
 import com.fynora.report.entity.ItemReport.ReportStatus;
 import com.fynora.report.entity.ItemReport.ReportType;
@@ -29,5 +30,19 @@ public record MyClaimDetailResponse(
         String decisionNote,
         OwnerHandoverResponse handover,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Kurumsuz (doğrudan teslim edilen) ilanlarda dolu. */
+        DirectInfo direct) {
+
+    public MyClaimDetailResponse(
+            Long id, ClaimStatus status, Long reportId, String reportTitle, ReportType reportType,
+            ReportStatus reportStatus, Long institutionId, String institutionName, String pickupAddress,
+            Long matchSuggestionId, String justification, String verificationDetails,
+            List<ClaimEvidenceResponse> evidences, Instant decidedAt, String decisionNote,
+            OwnerHandoverResponse handover, Instant createdAt, Instant updatedAt) {
+        this(
+                id, status, reportId, reportTitle, reportType, reportStatus, institutionId, institutionName,
+                pickupAddress, matchSuggestionId, justification, verificationDetails, evidences, decidedAt,
+                decisionNote, handover, createdAt, updatedAt, null);
+    }
 }

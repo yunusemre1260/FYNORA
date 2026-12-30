@@ -6,6 +6,7 @@ import { errorMessage } from '../services/api';
 import type { ListingAllowance, Category, InstitutionOption, ReportPayload } from '../types/api';
 import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { formatDate, fromLocalInput, toLocalInput } from '../utils/format';
+import { cannotHandOver, handoverErrors, handoverModeLabel, HandoverPlanFields } from '../components/DirectHandover';
 import { ErrorBox, Field, FILE_SAFETY_ERROR, FileSafetyCheck, PageHeader, Spinner } from '../components/ui';
 
 /** Backend'deki otomatik ön inceleme kurallarıyla aynı eşikler (ReportModerationService). */
@@ -14,7 +15,7 @@ const MIN_DESCRIPTION = 20;
 
 const STEPS = ['Eşya', 'Yer ve zaman', 'Ayrıntı ve fotoğraf', 'Kontrol'];
 /** Her hatanın düzeltileceği adım. */
-const FIELD_STEP: Record<string, number> = { title: 1, categoryId: 1, incidentAt: 2, location: 2, description: 3, files: 3 };
+const FIELD_STEP: Record<string, number> = { title: 1, categoryId: 1, incidentAt: 2, location: 2, handoverMode: 2, dropOffPlace: 2, noValuables: 2, ownerQuestion: 2, description: 3, files: 3 };
 
 function SummaryGroup({ title, onEdit, rows }: { title: string; onEdit: () => void; rows: [string, string | null | undefined][] }) {
   return (
@@ -64,6 +65,7 @@ export default function ReportFormPage() {
     type: params.get('type') === 'FOUND' ? 'FOUND' : 'LOST',
     incidentAt: fromLocalInput(toLocalInput()), location: '',
     brand: '', color: '', model: '', distinguishingFeatures: '', institutionId: null,
+    handoverMode: null, dropOffPlace: '', ownerQuestion: '', noValuables: false,
   });
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
@@ -71,6 +73,7 @@ export default function ReportFormPage() {
   const [allowance, setAllowance] = useState<ListingAllowance | null>(null);
   // Form boşuna doldurulmasın diye baştan sorulur; yanıt alınamazsa kuralı yine sunucu uygular.
   useEffect(() => { if (!editing) reportApi.allowance().then(setAllowance).catch(() => undefined); }, [editing]);
+  const [hadPlan, setHadPlan] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // Adım adreste tutulur: telefonun geri tuşu formu kapatmak yerine önceki adıma döner.
   // Sayfa yenilenirse yazılanlar kaybolduğu için ilk adımdan başlanır.
@@ -102,11 +105,18 @@ export default function ReportFormPage() {
         incidentAt: fromLocalInput(toLocalInput(x.incidentAt)), location: x.location,
         brand: x.brand ?? '', color: x.color ?? '', model: x.model ?? '',
         distinguishingFeatures: x.distinguishingFeatures ?? '', institutionId: x.institutionId ?? null,
+        handoverMode: x.handoverMode ?? null, dropOffPlace: d.dropOffPlace ?? '', ownerQuestion: x.ownerQuestion ?? '',
+        noValuables: x.handoverMode === 'IN_PERSON',
       });
+      setHadPlan(Boolean(x.handoverMode));
     }).catch((e) => setError(errorMessage(e))).finally(() => setLoading(false));
   }, [id]);
 
   const selectedCategory = categories.find((c) => c.id === Number(form.categoryId));
+  const selectedSubCategory = selectedCategory?.children.find((c) => c.id === form.subCategoryId);
+  const restricted = cannotHandOver(selectedCategory?.name, selectedSubCategory?.name);
+  // Kurumlu ilanda teslimi kurum yapar; düzenlemede yalnızca baştan seçilmiş yol değiştirilebilir.
+  const planned = form.type === 'FOUND' && !form.institutionId && (editing ? hadPlan : Boolean(allowance?.directHandover));
   const titleLength = form.title.trim().length;
   const descriptionLength = form.description.trim().length;
   const update = (patch: Partial<ReportPayload>) => setForm((f) => ({ ...f, ...patch }));
@@ -127,6 +137,7 @@ export default function ReportFormPage() {
     if (!form.location.trim()) errs.location = 'Konum zorunludur.';
     if (!form.incidentAt || Number.isNaN(new Date(form.incidentAt).getTime())) errs.incidentAt = 'Geçerli bir tarih girin.';
     else if (new Date(form.incidentAt).getTime() > Date.now() + 5 * 60000) errs.incidentAt = 'Olay tarihi gelecekte olamaz (5 dk tolerans).';
+    if (planned) Object.assign(errs, handoverErrors(form, restricted));
     if (files.length > 0 && !filesSafe) errs.files = FILE_SAFETY_ERROR;
     return errs;
   };
@@ -156,6 +167,10 @@ export default function ReportFormPage() {
         distinguishingFeatures: form.distinguishingFeatures?.trim() || null,
         subCategoryId: form.subCategoryId || null,
         institutionId: editing ? undefined : (form.institutionId || null),
+        handoverMode: planned ? form.handoverMode : null,
+        dropOffPlace: planned && form.handoverMode === 'SECURITY_DESK' ? form.dropOffPlace?.trim() : null,
+        ownerQuestion: planned ? form.ownerQuestion?.trim() : null,
+        noValuables: planned && form.handoverMode === 'IN_PERSON' ? form.noValuables : null,
       };
       const report = editing ? await reportApi.update(Number(id), payload) : await reportApi.create(payload);
       // İlan bu noktada kayıtlıdır: fotoğraf hatası formda kalıp ikinci kez ilan oluşturulmasına yol açmamalı.
@@ -187,7 +202,7 @@ export default function ReportFormPage() {
   const visible = (n: number) => editing || step === n;
   const lost = form.type === 'LOST';
   const institutionName = institutions.find((i) => i.id === form.institutionId)?.name;
-  const subCategoryName = selectedCategory?.children.find((c) => c.id === form.subCategoryId)?.name;
+  const subCategoryName = selectedSubCategory?.name;
 
   if (loading) return <Spinner />;
   return (
@@ -281,6 +296,7 @@ export default function ReportFormPage() {
             <input className="input" type="datetime-local" value={toLocalInput(form.incidentAt)} onChange={(e) => update({ incidentAt: fromLocalInput(e.target.value) })} />
             {!editing && <span className="mt-1 block text-xs text-ink-500">Tam saati bilmiyorsanız yaklaşık yazın.</span>}
           </Field>
+          {planned && <HandoverPlanFields form={form} update={update} restricted={restricted} errors={fieldErrors} />}
         </div>
 
         <div className={`space-y-5 ${editing ? 'mt-5' : ''}`} hidden={!visible(3)}>
@@ -307,9 +323,9 @@ export default function ReportFormPage() {
         {!editing && step === 4 && (
           <div className="space-y-4">
             <SummaryGroup title="Eşya" onEdit={() => goTo(1)} rows={[['İlan türü', lost ? 'Eşyamı kaybettim' : 'Bir eşya buldum'], ['Başlık', form.title], ['Kategori', [selectedCategory?.name, subCategoryName].filter(Boolean).join(' / ')], ['Marka', form.brand], ['Renk', form.color], ['Model', form.model]]} />
-            <SummaryGroup title="Yer ve zaman" onEdit={() => goTo(2)} rows={[['Kurum', institutionName], ['Konum', form.location], ['Tarih', formatDate(form.incidentAt)]]} />
+            <SummaryGroup title="Yer ve zaman" onEdit={() => goTo(2)} rows={[['Kurum', institutionName], ['Konum', form.location], ['Tarih', formatDate(form.incidentAt)], ...(planned ? [['Eşya nerede', form.handoverMode && handoverModeLabel[form.handoverMode]], ['Bırakılan yer (gizli)', form.handoverMode === 'SECURITY_DESK' ? form.dropOffPlace : null], ['Sorunuz', form.ownerQuestion]] as [string, string | null | undefined][] : [])]} />
             <SummaryGroup title="Ayrıntı ve fotoğraf" onEdit={() => goTo(3)} rows={[['Açıklama', form.description], ['Gizli özellikler', form.distinguishingFeatures], ['Fotoğraf', files.length ? `${files.length} fotoğraf` : 'Fotoğraf eklenmedi']]} />
-            <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm leading-relaxed text-brand-900">Gizli özellikler dışındaki her şey herkese görünür. İlanınız hemen yayınlanır; şüpheli görülürse önce kurum yetkilisi inceler.</p>
+            <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm leading-relaxed text-brand-900">“Gizli” yazanlar dışındaki her şey herkese görünür. İlanınız hemen yayınlanır; şüpheli görülürse önce yetkili inceler.</p>
           </div>
         )}
 

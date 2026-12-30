@@ -72,9 +72,12 @@ class ClaimServiceTest {
 
     @BeforeEach
     void setUp() {
-        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository);
+        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository,
+                org.mockito.Mockito.mock(com.fynora.claim.repository.DirectHandoverRepository.class));
         claimService = new ClaimService(claimRepository, evidenceRepository, reportRepository, matchRepository,
-                accessService, mapper, currentUserService, notificationService);
+                accessService, mapper, currentUserService, notificationService,
+                org.mockito.Mockito.mock(com.fynora.claim.repository.DirectHandoverRepository.class),
+                org.mockito.Mockito.mock(com.fynora.report.service.ListingRules.class));
         lenient().when(evidenceRepository.findByClaimIdOrderByIdAsc(anyLong())).thenReturn(List.of());
         lenient().when(handoverRepository.findByClaimId(anyLong())).thenReturn(Optional.empty());
         lenient().when(evidenceRepository.findByClaimId(anyLong())).thenReturn(List.of());

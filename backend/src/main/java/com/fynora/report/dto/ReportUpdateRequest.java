@@ -45,5 +45,21 @@ public record ReportUpdateRequest(
         String model,
 
         @Size(max = 2000, message = "Ayırt edici özellikler en fazla 2000 karakter olabilir.")
-        String distinguishingFeatures) {
+        String distinguishingFeatures,
+
+        ItemReport.HandoverMode handoverMode,
+
+        String dropOffPlace,
+
+        String ownerQuestion,
+
+        /** Elden verilecek eşyada kimlik, kart, para veya değerli eşya olmadığının beyanı. */
+        Boolean noValuables) {
+
+    public ReportUpdateRequest(String title, String description, Long categoryId, Long subCategoryId,
+                               ItemReport.ReportType type, Instant incidentAt, String location, String brand,
+                               String color, String model, String distinguishingFeatures) {
+        this(title, description, categoryId, subCategoryId, type, incidentAt, location, brand, color, model,
+                distinguishingFeatures, null, null, null, null);
+    }
 }

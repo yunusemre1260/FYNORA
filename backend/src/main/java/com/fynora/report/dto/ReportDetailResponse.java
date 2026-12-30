@@ -35,7 +35,21 @@ public record ReportDetailResponse(
         Instant createdAt,
         Instant updatedAt,
         Instant publishedAt,
-        List<PhotoResponse> photos) {
+        List<PhotoResponse> photos,
+        /** Yalnızca kurumsuz buluntu ilanında dolu; bırakılan yer burada dönmez. */
+        ItemReport.HandoverMode handoverMode,
+        String ownerQuestion) {
+
+    public ReportDetailResponse(Long id, ItemReport.ReportType type, String title, String description, Long categoryId,
+                                String categoryName, Long subCategoryId, String subCategoryName, Long institutionId,
+                                String institutionName, String brand, String color, String model,
+                                String distinguishingFeatures, String location, Instant incidentAt,
+                                ItemReport.ReportStatus status, Instant createdAt, Instant updatedAt,
+                                Instant publishedAt, List<PhotoResponse> photos) {
+        this(id, type, title, description, categoryId, categoryName, subCategoryId, subCategoryName, institutionId,
+                institutionName, brand, color, model, distinguishingFeatures, location, incidentAt, status, createdAt,
+                updatedAt, publishedAt, photos, null, null);
+    }
 
     /** Herkese açık yanıt: ayırt edici özellikleri içermez. */
     public static ReportDetailResponse of(ItemReport report, List<PhotoResponse> photos) {
@@ -73,6 +87,8 @@ public record ReportDetailResponse(
                 report.getCreatedAt(),
                 report.getUpdatedAt(),
                 report.getPublishedAt(),
-                photos);
+                photos,
+                report.getHandoverMode(),
+                report.getOwnerQuestion());
     }
 }

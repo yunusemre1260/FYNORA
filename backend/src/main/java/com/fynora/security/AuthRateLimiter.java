@@ -37,6 +37,7 @@ public class AuthRateLimiter {
     static final int MAX_VERIFICATION_MAILS = 3;
     static final int MAX_RESETS_PER_IP = 30;
     static final int MAX_DATA_EXPORTS = 5;
+    static final int MAX_HANDOVER_CODES = 5;
     static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
     static final Duration REGISTER_WINDOW = Duration.ofHours(1);
     /** Belleğin sınırsız büyümemesi için bu sayıda anahtarda süresi dolanlar temizlenir. */
@@ -102,6 +103,11 @@ public class AuthRateLimiter {
     /** Kişisel veri dökümü: kullanıcı başına saatte 5. */
     public synchronized void checkDataExport(Long userId) {
         hit("export:" + userId, MAX_DATA_EXPORTS, REGISTER_WINDOW);
+    }
+
+    /** Teslim kodu denemesi: talep başına 15 dakikada 5. */
+    public synchronized void checkHandoverCode(Long claimId) {
+        hit("handover-code:" + claimId, MAX_HANDOVER_CODES, LOGIN_WINDOW);
     }
 
     private void hit(String key, int limit, Duration window) {

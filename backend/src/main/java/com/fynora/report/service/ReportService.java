@@ -1,5 +1,7 @@
 package com.fynora.report.service;
 
+import java.util.Objects;
+import com.fynora.report.entity.ItemReport.HandoverMode;
 import com.fynora.category.entity.Category;
 import com.fynora.category.service.CategoryService;
 import com.fynora.claim.entity.OwnershipClaim.ClaimStatus;
@@ -82,6 +84,7 @@ public class ReportService {
     private final NotificationService notificationService;
     private final ListingRules listingRules;
     private final ReportFlagService flagService;
+    private final DirectHandoverRules directRules;
 
     public ReportService(ItemReportRepository reportRepository,
                          ReportPhotoRepository photoRepository,
@@ -93,7 +96,8 @@ public class ReportService {
                          MatchDispatcher matchDispatcher,
                          OwnershipClaimRepository claimRepository,
                          NotificationService notificationService,
-                         ListingRules listingRules, ReportFlagService flagService) {
+                         ListingRules listingRules, ReportFlagService flagService,
+                         DirectHandoverRules directRules) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.categoryService = categoryService;
@@ -106,6 +110,7 @@ public class ReportService {
         this.notificationService = notificationService;
         this.listingRules = listingRules;
         this.flagService = flagService;
+        this.directRules = directRules;
     }
 
     // --- Oluşturma ---
@@ -128,6 +133,8 @@ public class ReportService {
         report.setIncidentAt(incidentAt);
         applyContent(report, request.title(), request.description(), request.location(), request.brand(),
                 request.color(), request.model(), request.distinguishingFeatures());
+        directRules.apply(report, new DirectHandoverRules.Plan(request.handoverMode(), request.dropOffPlace(),
+                request.ownerQuestion(), request.noValuables()));
 
         Optional<String> violation = violationOf(report);
         if (violation.isPresent()) {
@@ -170,6 +177,16 @@ public class ReportService {
         applyContent(report, request.title(), request.description(), request.location(), request.brand(),
                 request.color(), request.model(), request.distinguishingFeatures());
         // Kurum ve ilan sahibi bu istekle değiştirilemez.
+        HandoverMode previousMode = report.getHandoverMode();
+        String previousQuestion = report.getOwnerQuestion();
+        directRules.apply(report, new DirectHandoverRules.Plan(request.handoverMode(), request.dropOffPlace(),
+                request.ownerQuestion(), request.noValuables()));
+        if ((previousMode != report.getHandoverMode()
+                || !Objects.equals(previousQuestion, report.getOwnerQuestion()))
+                && claimRepository.existsByItemReportIdAndStatus(id, ClaimStatus.PENDING)) {
+            throw ApiException.conflict("Bekleyen cevaplar varken teslim yolu ve gizli soru değiştirilemez. "
+                    + "Önce gelen cevapları değerlendirin.");
+        }
 
         flagService.contentChanged(id);
         // İçerik değişti: yayında/incelemedeki ilanlar yeniden ön incelemeden geçirilir.

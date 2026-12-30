@@ -1,5 +1,6 @@
 package com.fynora.notification.service;
 
+import com.fynora.report.entity.ItemReport.HandoverMode;
 import com.fynora.claim.entity.OwnershipClaim;
 import com.fynora.common.exception.ApiException;
 import com.fynora.institution.entity.Institution;
@@ -60,6 +61,9 @@ public class NotificationService {
     static final String REPORT_FLAGGED_TITLE = "Bildirilen ilan incelemenizi bekliyor";
     static final String REPORT_FLAGGED_CONTENT = "Birden fazla kullanıcı bir ilanın sorunlu olduğunu bildirdi. "
             + "İlanı inceleyip kararınızı verin.";
+    /** Bulan kişinin ilanındaki teslim adımları; ilan inceleme bildiriminin yerine geçmesin diye ayrıdır. */
+    static final String REF_FOUND_REPORT = "FoundReport";
+    static final String REF_DIRECT_PROBLEM = "DirectProblem";
     static final String REF_PRIVACY_REQUEST = "PrivacyRequest";
     static final String REF_PRIVACY_ANSWER = "PrivacyAnswer";
     static final int MAX_PAGE_SIZE = 100;
@@ -141,6 +145,11 @@ public class NotificationService {
         if (claim == null || claim.getId() == null) {
             return;
         }
+        if (isDirect(claim)) {
+            notifyFinder(claim, "İlanınıza cevap geldi", "Bir kişi bulduğunuz eşyanın sahibi olduğunu yazdı. "
+                    + "Cevabını okuyup doğru olup olmadığına karar verin.");
+            return;
+        }
         for (User manager : managersForClaim(claim)) {
             createIfAbsent(manager, NotificationType.CLAIM_CREATED, CLAIM_CREATED_TITLE, CLAIM_CREATED_CONTENT,
                     REF_OWNERSHIP_CLAIM, claim.getId());
@@ -151,6 +160,13 @@ public class NotificationService {
     @Transactional
     public void notifyClaimApproved(OwnershipClaim claim) {
         if (claim == null || claim.getId() == null) {
+            return;
+        }
+        if (isDirect(claim)) {
+            boolean atDesk = claim.getItemReport().getHandoverMode() == HandoverMode.SECURITY_DESK;
+            notifyOwner(claim, "Cevabınız kabul edildi", atDesk
+                    ? "Eşyanın bırakıldığı yeri talep sayfanızda görebilirsiniz."
+                    : "Eşyayı bulan kişi cevabınızı kabul etti. Talep sayfanızdan buluşma yeri ve saatini ayarlayın.");
             return;
         }
         notifyClaimant(claim, NotificationType.CLAIM_APPROVED, CLAIM_APPROVED_TITLE, CLAIM_APPROVED_CONTENT);
@@ -183,6 +199,11 @@ public class NotificationService {
     @Transactional
     public void notifyClaimCancelled(OwnershipClaim claim) {
         if (claim == null || claim.getId() == null) {
+            return;
+        }
+        if (isDirect(claim)) {
+            notifyFinder(claim, "Bir cevap geri çekildi", "Eşyanın sahibi olduğunu yazan kişi talebini iptal etti. "
+                    + "İlanınız yayında kalmaya devam ediyor.");
             return;
         }
         for (User manager : managersForClaim(claim)) {
@@ -248,6 +269,54 @@ public class NotificationService {
         for (User manager : managersOf(report.getInstitution())) {
             renew(manager, REPORT_FLAGGED_TITLE, REPORT_FLAGGED_CONTENT, REF_FLAGGED_REPORT, report.getId(), null);
         }
+    }
+
+    /** Buluşma önerisi veya kabulü karşı tarafa bildirilir; yer ve saat bildirime yazılmaz. */
+    @Transactional
+    public void notifyMeeting(OwnershipClaim claim, boolean toFinder, boolean accepted) {
+        String title = accepted ? "Buluşma kesinleşti" : "Buluşma önerisi geldi";
+        String content = accepted ? "Önerdiğiniz yer ve saat kabul edildi. Ayrıntılar sayfanızda."
+                : "Karşı taraf yer ve saat önerdi. Kabul edebilir veya başka bir saat önerebilirsiniz.";
+        notifySide(claim, toFinder, title, content);
+    }
+
+    @Transactional
+    public void notifyDirectCompleted(OwnershipClaim claim, boolean toFinder) {
+        notifySide(claim, toFinder, HANDOVER_TITLE, "Eşyanın teslim edildiği bildirildi ve ilan kapandı. "
+                + "Bir yanlışlık varsa sayfanızdan sorun bildirin.");
+    }
+
+    /** Elden teslimde anlaşmazlık: karar süper yöneticiye kalır. */
+    @Transactional
+    public void notifyDirectProblem(OwnershipClaim claim) {
+        for (User admin : managersOf(null)) {
+            renew(admin, "Teslimde sorun bildirildi", "Taraflardan biri doğrudan teslimde sorun yaşadığını bildirdi. "
+                    + "Talebi inceleyip karar verin.", REF_DIRECT_PROBLEM, claim.getId(),
+                    "/yonetim/talepler/" + claim.getId());
+        }
+    }
+
+    private void notifySide(OwnershipClaim claim, boolean toFinder, String title, String content) {
+        if (toFinder) {
+            notifyFinder(claim, title, content);
+        } else {
+            notifyOwner(claim, title, content);
+        }
+    }
+
+    private void notifyFinder(OwnershipClaim claim, String title, String content) {
+        Long reportId = claim.getItemReport().getId();
+        renew(claim.getItemReport().getReporter(), title, content, REF_FOUND_REPORT, reportId,
+                "/panel/ilanlarim/" + reportId);
+    }
+
+    private void notifyOwner(OwnershipClaim claim, String title, String content) {
+        renew(claim.getClaimant(), title, content, REF_OWNERSHIP_CLAIM, claim.getId(),
+                "/panel/taleplerim/" + claim.getId());
+    }
+
+    private static boolean isDirect(OwnershipClaim claim) {
+        return claim.getItemReport() != null && claim.getItemReport().isDirectHandover();
     }
 
     /** Aynı kayda ait önceki bildirimi yeniler; {@code mailPath} boşsa e-posta gönderilmez. */

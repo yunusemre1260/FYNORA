@@ -7,6 +7,7 @@ import type { AdminClaimDetail, AdminMatch, AdminStats, Category, ClaimSummary, 
 import { badgeForClaimStatus, badgeForMatchStatus, badgeForReportStatus, claimStatusLabel, confidenceText, flagReasonLabel, formatDate, formatDay, handoverStatusLabel, matchStatusLabel, reportStatusLabel, reportTypeLabel } from '../utils/format';
 import { EmptyState, ErrorBox, Field, PageHeader, Pagination, Spinner } from '../components/ui';
 import ScoreBreakdown from '../components/ScoreBreakdown';
+import { handoverModeLabel } from '../components/DirectHandover';
 import SecureImage from '../components/SecureImage';
 
 export function AdminDashboardPage() {
@@ -178,7 +179,7 @@ export function AdminClaimsPage() {
   const status = params.get('status') ?? '';
   const setStatus = (value: string) => setParams(value ? { status: value } : {}, { replace: true });
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<Page<ClaimSummary & { claimantFullName: string }> | null>(null);
+  const [data, setData] = useState<Page<ClaimSummary & { claimantFullName: string; direct?: boolean }> | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -194,7 +195,7 @@ export function AdminClaimsPage() {
         <div className="space-y-3">
           {data.content.map((c) => (
             <Link key={c.id} to={`/yonetim/talepler/${c.id}`} className="card flex flex-col gap-2 p-5 hover:border-brand-300 sm:flex-row sm:items-center sm:justify-between">
-              <div><h3 className="font-display text-lg font-semibold">{c.reportTitle}</h3><p className="text-xs text-ink-400">{c.claimantFullName} · {c.institutionName ?? 'Genel'} · {formatDate(c.createdAt)}</p></div>
+              <div><h3 className="font-display text-lg font-semibold">{c.reportTitle}</h3><p className="text-xs text-ink-400">{c.claimantFullName} · {c.direct ? 'Bulan kişi karar verir' : c.institutionName ?? 'Genel'} · {formatDate(c.createdAt)}</p></div>
               <span className={`badge ${badgeForClaimStatus(c.status)}`}>{claimStatusLabel[c.status]}</span>
             </Link>
           ))}
@@ -242,6 +243,14 @@ export function AdminClaimDetailPage() {
             <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Eşleşme benzerliği</dt><dd className="text-sm font-medium">{claim.matchSimilarityScore != null ? `${Math.round(claim.matchSimilarityScore * 100)}%` : '—'}</dd></div>
             <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Sahiplik açıklaması</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.justification}</dd></div>
             <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Özel doğrulama bilgileri</dt><dd className="mt-1 whitespace-pre-line rounded-xl bg-amber-50 p-3 text-sm">{claim.verificationDetails}</dd></div>
+            {claim.direct && <div className="space-y-1 rounded-xl border border-ink-100 p-4 text-sm sm:col-span-2">
+              <p><b>Teslim yolu:</b> {handoverModeLabel[claim.direct.mode]}{claim.direct.dropOffPlace ? ` (${claim.direct.dropOffPlace})` : ''}</p>
+              <p><b>Gizli soru:</b> {claim.direct.question}</p>
+              {claim.direct.place && <p><b>Buluşma:</b> {claim.direct.place}, {formatDate(claim.direct.meetingAt)}{claim.direct.accepted ? '' : ' (kabul bekliyor)'}</p>}
+              {claim.direct.finderProblem && <p className="text-red-700"><b>Bulan kişinin bildirdiği sorun:</b> {claim.direct.finderProblem}</p>}
+              {claim.direct.claimantProblem && <p className="text-red-700"><b>Talep sahibinin bildirdiği sorun:</b> {claim.direct.claimantProblem}</p>}
+              <p className="pt-1 text-xs text-ink-500">Bu talebi eşyayı bulan kişi yürütür. Yalnızca sorun bildirildiyse karışmanız gerekir.</p>
+            </div>}
             {claim.decisionNote && <div className="sm:col-span-2 rounded-xl bg-sand-50 p-3 text-sm"><b>Karar notu:</b> {claim.decisionNote}</div>}
           </dl>
           <div>

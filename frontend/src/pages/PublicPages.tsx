@@ -90,7 +90,7 @@ export function HomePage() {
           <div>
             <p className="text-sm font-semibold text-brand-200">Kampüsün kayıp eşya noktası</p>
             <h1 className="mt-4 font-display text-[2.4rem] font-semibold leading-[1.1] sm:text-5xl lg:text-[2.6rem] xl:text-[3.1rem]">Kaybettiyseniz arayın, <span className="block text-brand-300">bulduysanız bildirin.</span></h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA kayıp ve buluntu ilanlarını karşılaştırır, birbirine benzeyenleri eşleştirir. Eşyayı sahibine kurum yetkilisi teslim eder.</p>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-200/85 sm:text-lg">FYNORA kayıp ve buluntu ilanlarını karşılaştırır, birbirine benzeyenleri eşleştirir. Sahibi gizli soruyu doğru cevaplayınca eşyasına kavuşur.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to={session ? '/panel/ilan/yeni?type=LOST' : '/kayit'} className="btn-brand px-5 py-3"><Search className="h-4 w-4" />Eşyamı kaybettim</Link>
               <Link to={session ? '/panel/ilan/yeni?type=FOUND' : '/kayit'} className="btn border border-white/15 bg-white/5 px-5 py-3 text-white hover:bg-white/10"><PackageSearch className="h-4 w-4" />Bir eşya buldum</Link>
@@ -123,9 +123,9 @@ export function HomePage() {
         <h2 className="font-display text-3xl font-semibold sm:text-4xl">Üç adımda nasıl işliyor?</h2>
         <ol className="mt-8 grid gap-5 md:grid-cols-3">
           {[
-            { icon: PackageSearch, title: 'İlan verin', text: 'Eşyanın ne olduğunu, nerede ve ne zaman kaybolduğunu veya bulunduğunu yazın. Şüpheli görünen ilanları yayından önce kurum yetkilisi inceler.' },
+            { icon: PackageSearch, title: 'İlan verin', text: 'Eşyanın ne olduğunu, nerede ve ne zaman kaybolduğunu veya bulunduğunu yazın. Şüpheli görünen ilanları yayından önce yetkili inceler.' },
             { icon: Sparkles, title: 'Benzer ilanları görün', text: 'FYNORA kayıp ve buluntu ilanlarını karşılaştırır, birbirine benzeyenleri size gösterir.' },
-            { icon: ShieldCheck, title: 'Eşyanızı teslim alın', text: 'Eşyanın size ait olduğunu gösteren ayrıntıları yazın. Kurum yetkilisi onaylayınca eşyanızı teslim alırsınız.' },
+            { icon: ShieldCheck, title: 'Eşyanızı teslim alın', text: 'Eşyanın size ait olduğunu gösteren ayrıntıları yazın. Cevabınız doğruysa eşyanızı güvenlikten, kurumdan veya bulan kişiden teslim alırsınız.' },
           ].map((f, i) => (
             <li key={f.title} className="card p-7">
               <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-ink-900 text-brand-300"><f.icon className="h-5 w-5" /></span><span className="font-display text-2xl text-ink-400" aria-hidden="true">{i + 1}</span></div>
@@ -140,7 +140,7 @@ export function HomePage() {
         <div>
           <h2 className="font-display text-3xl font-semibold sm:text-4xl">İki ilanın neden eşleştiğini görürsünüz</h2>
           <p className="mt-4 leading-relaxed text-ink-500">Sistem iki ilanı sekiz başlıkta karşılaştırır ve 100 üzerinden puan verir. Boş bırakılan bilgiler puanı düşürmez, hesaba katılmaz.</p>
-          <p className="mt-4 leading-relaxed text-ink-500">Yüksek puan eşyanın size ait olduğunu kanıtlamaz. Son kararı her zaman kurum yetkilisi verir.</p>
+          <p className="mt-4 leading-relaxed text-ink-500">Yüksek puan eşyanın size ait olduğunu kanıtlamaz. Son kararı her zaman bir insan verir: kurum yetkilisi veya eşyayı bulan kişi.</p>
         </div>
         <div className="rounded-2xl bg-sand-50 p-5">
           <p className="mb-4 text-xs font-semibold text-ink-500">Örnek karşılaştırma</p>
@@ -159,7 +159,7 @@ export function HomePage() {
         <h2 className="font-display text-3xl font-semibold sm:text-4xl">Bilgileriniz ortada dolaşmaz</h2>
         <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-3">
           {[
-            { icon: Fingerprint, title: 'İletişim bilginiz gizli', text: 'E-posta adresiniz diğer kullanıcılara gösterilmez. Görüşme kurum üzerinden yürür.' },
+            { icon: Fingerprint, title: 'İletişim bilginiz gizli', text: 'E-posta adresiniz diğer kullanıcılara gösterilmez. Buluşma yeri ve saati FYNORA üzerinden ayarlanır.' },
             { icon: ShieldCheck, title: 'Kanıtınızı yalnızca yetkili görür', text: 'Eşyanın size ait olduğunu göstermek için yazdıklarınız ilanda yer almaz.' },
             { icon: KeyRound, title: 'Onay olmadan teslim olmaz', text: 'Eşya, yalnızca talebi onaylanan kişiye verilir ve teslim kaydedilir.' },
           ].map((f) => (
@@ -300,6 +300,7 @@ export function ReportDetailPage() {
   if (loading) return <Spinner />;
   if (error) return <div className="space-y-4"><ErrorBox message={error} /><Link to="/ilanlar" className="link inline-flex items-center gap-1"><ChevronLeft className="h-4 w-4" />İlanlara dön</Link></div>;
   if (!report) return null;
+  const direct = Boolean(report.handoverMode);
 
   return (
     <div className="mx-auto max-w-5xl animate-rise">
@@ -316,31 +317,37 @@ export function ReportDetailPage() {
                 <div key={k}><dt className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-400">{k}</dt><dd className="mt-1 text-sm font-semibold text-ink-800">{v}</dd></div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-ink-400">Ayırt edici özellikler herkese açık gösterilmez; sahiplik doğrulamasında yalnızca yetkili yönetici görür.</p>
+            <p className="mt-3 text-xs text-ink-400">Ayırt edici özellikler herkese açık gösterilmez; yalnızca ilan sahibi ve yetkili yönetici görür.</p>
           </div>
           <aside className="space-y-4">
             <div className="rounded-2xl border border-brand-100 bg-brand-50/70 p-5">
               <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-brand-900"><ShieldCheck className="h-5 w-5" />Güvenli sahiplik süreci</h3>
-              <p className="mt-2 text-xs leading-relaxed text-brand-900/70">Sahip olduğunuzu düşünüyorsanız sahiplik talebi oluşturun. Kurum yöneticisi açıklama, doğrulama bilgileri ve kanıtları inceler. Kullanıcılar arasında doğrudan iletişim bilgisi paylaşılmaz.</p>
+              {direct ? <p className="mt-2 text-sm leading-relaxed text-brand-900">Soruyu cevaplayın. Eşyayı bulan kişi cevabınızı kabul ederse {report.handoverMode === 'SECURITY_DESK' ? 'eşyanın bırakıldığı yeri görürsünüz ve oradan alırsınız' : 'kampüste kalabalık bir yerde buluşup eşyanızı alırsınız'}. Adınız, telefonunuz ve e-postanız paylaşılmaz.</p> : <p className="mt-2 text-xs leading-relaxed text-brand-900/70">Sahip olduğunuzu düşünüyorsanız sahiplik talebi oluşturun. Kurum yöneticisi açıklama, doğrulama bilgileri ve kanıtları inceler. Kullanıcılar arasında doğrudan iletişim bilgisi paylaşılmaz.</p>}
             </div>
             {report.type === 'FOUND' && report.status === 'PUBLISHED' && (
               <div className="rounded-2xl border border-ink-100 p-5">
                 <h3 className="font-display text-lg font-semibold">Bu eşya sizin mi?</h3>
-                {!session ? <Link to="/giris" state={{ from: `/ilanlar/${report.id}` }} className="btn-primary mt-4 w-full">Talep için giriş yapın</Link> : <button className="btn-brand mt-4 w-full" onClick={() => setClaimOpen((v) => !v)}>{claimOpen ? 'Formu kapat' : 'Sahiplik Talebi Oluştur'}</button>}
+                {direct && <p className="mt-2 rounded-xl bg-sand-50 p-3 text-sm text-ink-800"><span className="block text-xs text-ink-500">Bulan kişinin sorusu</span><b>{report.ownerQuestion}</b></p>}
+                {!session ? <Link to="/giris" state={{ from: `/ilanlar/${report.id}` }} className="btn-primary mt-4 w-full">Talep için giriş yapın</Link> : <button className="btn-brand mt-4 w-full" onClick={() => setClaimOpen((v) => !v)}>{claimOpen ? 'Formu kapat' : direct ? 'Bu benim' : 'Sahiplik Talebi Oluştur'}</button>}
                 {session && claimOpen && (
                   <div className="mt-4 space-y-3">
                     {claimError && <ErrorBox message={claimError} />}
+                    {direct ? <>
+                      <Field label="Sorunun cevabı"><textarea className="input min-h-20" maxLength={1000} value={verification} onChange={(e) => setVerification(e.target.value)} /></Field>
+                      <Field label="Nerede ve ne zaman kaybettiniz?"><textarea className="input min-h-20" maxLength={1000} value={justification} onChange={(e) => setJustification(e.target.value)} /></Field>
+                      <p className="text-xs leading-relaxed text-ink-500">Yazdıklarınızı eşyayı bulan kişi okur. Bu ilana bir kez cevap verebilirsiniz; telefon, e-posta veya kimlik numarası yazmayın.</p>
+                    </> : <>
                     <Field label="Sahiplik açıklaması"><textarea className="input min-h-20" maxLength={4000} value={justification} onChange={(e) => setJustification(e.target.value)} /></Field>
                     <Field label="Doğrulama bilgileri (yalnızca yetkililer görür)"><textarea className="input min-h-20" maxLength={4000} value={verification} onChange={(e) => setVerification(e.target.value)} /></Field>
-                    <p className="text-xs leading-relaxed text-brand-900/70">Eşyayı tanıtan ayrıntıları yazın. T.C. kimlik, kart numarası veya sağlık bilgisi yazmayın.</p>
+                    <p className="text-xs leading-relaxed text-brand-900/70">Eşyayı tanıtan ayrıntıları yazın. T.C. kimlik, kart numarası veya sağlık bilgisi yazmayın.</p></>}
                     <button className="btn-primary w-full" disabled={claimBusy} onClick={async () => {
-                      if (!justification.trim() || !verification.trim()) { setClaimError('Açıklama ve doğrulama bilgileri zorunludur.'); return; }
+                      if (!justification.trim() || !verification.trim()) { setClaimError(direct ? 'İki soruyu da cevaplayın.' : 'Açıklama ve doğrulama bilgileri zorunludur.'); return; }
                       setClaimBusy(true); setClaimError('');
                       try {
                         const created = await claimApi.create({ itemReportId: report.id, justification: justification.trim(), verificationDetails: verification.trim(), evidences: [] });
                         navigate(`/panel/taleplerim/${created.id}`);
                       } catch (e) { setClaimError(errorMessage(e)); } finally { setClaimBusy(false); }
-                    }}>{claimBusy ? 'Gönderiliyor...' : 'Talebi Gönder'}</button>
+                    }}>{claimBusy ? 'Gönderiliyor...' : direct ? 'Cevabı Gönder' : 'Talebi Gönder'}</button>
                   </div>
                 )}
               </div>
@@ -367,7 +374,7 @@ export function LoginPage() {
         <div className="absolute -left-16 -top-16 h-64 w-64 rounded-full bg-brand-500/25 blur-3xl" />
         <div className="relative flex h-full flex-col justify-between">
           <div><span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-brand-200"><MapPin className="h-3.5 w-3.5" />FYNORA</span><h2 className="mt-8 font-display text-4xl font-semibold leading-tight">Kayıp ve buluntu süreciniz güvenle devam ediyor.</h2><p className="mt-4 text-sm leading-relaxed text-ink-200/80">İlanlarınızı, eşleşme önerilerinizi ve sahiplik taleplerinizi tek panelden takip edin.</p></div>
-          <div className="space-y-3 text-sm text-ink-200/80"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Kurum kontrollü sahiplik doğrulaması</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Açıklanabilir eşleşme puanları</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Doğrudan iletişim bilgisi paylaşılmaz</p></div>
+          <div className="space-y-3 text-sm text-ink-200/80"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Gizli soruyla sahiplik doğrulaması</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Açıklanabilir eşleşme puanları</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-300" />Doğrudan iletişim bilgisi paylaşılmaz</p></div>
         </div>
       </div>
       <div className="p-7 sm:p-10">

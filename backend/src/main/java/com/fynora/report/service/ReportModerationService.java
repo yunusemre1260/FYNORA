@@ -43,7 +43,7 @@ public class ReportModerationService {
     private static final Pattern ELEVEN_DIGITS = Pattern.compile("(?<!\\d)[1-9]\\d{10}(?!\\d)");
 
     /** Metinlerden birinde telefon, e-posta, T.C. kimlik veya hesap numarası var mı? */
-    static boolean containsPersonalData(String... values) {
+    public static boolean containsPersonalData(String... values) {
         for (String value : values) {
             if (value != null && (containsNationalId(value) || IBAN_PATTERN.matcher(value).find()
                     || PHONE_PATTERN.matcher(value).find() || EMAIL_PATTERN.matcher(value).find())) {

@@ -61,7 +61,8 @@ class ClaimEvidenceServiceTest {
 
     @BeforeEach
     void setUp() {
-        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository);
+        ClaimResponseMapper mapper = new ClaimResponseMapper(evidenceRepository, handoverRepository,
+                org.mockito.Mockito.mock(com.fynora.claim.repository.DirectHandoverRepository.class));
         service = new ClaimEvidenceService(claimRepository, evidenceRepository, storageService,
                 new StorageProperties(Path.of("target/test-uploads"), DataSize.ofBytes(1024), 5),
                 accessService, mapper, currentUserService);

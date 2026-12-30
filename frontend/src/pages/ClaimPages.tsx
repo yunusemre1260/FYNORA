@@ -6,6 +6,7 @@ import { errorMessage } from '../services/api';
 import type { ClaimSummary, MyClaimDetail, Page } from '../types/api';
 import { badgeForClaimStatus, claimStatusLabel, formatDate } from '../utils/format';
 import { EmptyState, ErrorBox, PageHeader, Pagination, Spinner, Field, FILE_SAFETY_ERROR, FileSafetyCheck } from '../components/ui';
+import { OwnerHandover } from '../components/DirectHandover';
 import SecureImage from '../components/SecureImage';
 
 export function ClaimsPage() {
@@ -87,13 +88,13 @@ export function ClaimDetailPage() {
             <span className={`badge ${badgeForClaimStatus(claim.status)}`}>{claimStatusLabel[claim.status]}</span>
             <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">İlan</dt><dd className="mt-1 text-sm font-medium">{claim.reportTitle} (#{claim.reportId})</dd></div>
-              <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Kurum</dt><dd className="mt-1 text-sm font-medium">{claim.institutionName ?? 'Genel'}</dd></div>
-              <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Sahiplik açıklaması</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.justification}</dd></div>
-              <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Doğrulama bilgileri</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.verificationDetails}</dd></div>
+              <div><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">Kurum</dt><dd className="mt-1 text-sm font-medium">{claim.institutionName ?? (claim.direct ? 'Yok, bulan kişi karar verir' : 'Genel')}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{claim.direct ? 'Nerede ve ne zaman kaybettiniz' : 'Sahiplik açıklaması'}</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.justification}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-ink-400">{claim.direct ? `Cevabınız: ${claim.direct.question ?? ''}` : 'Doğrulama bilgileri'}</dt><dd className="mt-1 whitespace-pre-line text-sm">{claim.verificationDetails}</dd></div>
               {claim.decisionNote && <div className="sm:col-span-2 rounded-xl bg-sand-50 p-3 text-sm"><b>Karar notu:</b> {claim.decisionNote}</div>}
             </dl>
           </div>
-          <div className="card p-6">
+          {!claim.direct && <div className="card p-6">
             <h2 className="font-display text-xl font-semibold">Kanıtlar</h2>
             <div className="mt-4 space-y-2">
               {claim.evidences.length === 0 ? <p className="text-sm text-ink-400">Henüz kanıt eklenmedi.</p> : claim.evidences.map((ev) => (
@@ -117,10 +118,11 @@ export function ClaimDetailPage() {
                 <p className="mt-2 text-[11px] text-ink-400">JPEG, PNG veya WEBP; dosya başına en fazla 5 MB, talep başına en fazla 5 kanıt. Kimlik veya sağlık belgesi yüklemeyin; belgede ad ve ürün dışındaki kişisel bilgileri kapatın.</p>
               </div>
             )}
-          </div>
+          </div>}
         </div>
         <div className="space-y-4">
-          {claim.status === 'APPROVED' && (
+          {claim.direct && <OwnerHandover claim={claim} direct={claim.direct} reload={load} />}
+          {!claim.direct && claim.status === 'APPROVED' && (
             <div className="card border-brand-200 bg-brand-50 p-6">
               <h2 className="font-display text-lg font-semibold text-brand-900">Eşyanızı teslim alın</h2>
               <p className="mt-2 whitespace-pre-line text-sm font-semibold text-brand-900">{claim.pickupAddress ?? 'Teslim noktası henüz yazılmadı. Kurumun kayıp eşya birimine başvurun.'}</p>
@@ -130,10 +132,10 @@ export function ClaimDetailPage() {
           <div className="card p-6">
             <h2 className="font-display text-lg font-semibold">Süreç</h2>
             <ol className="mt-4 space-y-3 text-sm text-ink-600">
-              <li>1. Talep kurum yöneticisine iletilir.</li>
-              <li>2. Kanıtlar ve açıklama incelenir.</li>
-              <li>3. Onaylanan talebin teslimi kurumda tamamlanır.</li>
-              <li>4. Teslim sonrası süreç kapanır; ilan kapatılır.</li>
+              {(claim.direct
+                ? ['Bulan kişi cevabınızı okur.', claim.direct.mode === 'IN_PERSON' ? 'Kabul ederse buluşma yeri ve saatini ayarlarsınız.' : 'Kabul ederse eşyanın bırakıldığı yer burada görünür.', claim.direct.mode === 'IN_PERSON' ? 'Eşyanızı kontrol edip teslim kodunu söylersiniz.' : 'Eşyanızı alıp “Teslim aldım” dersiniz.', 'İlan kapanır.']
+                : ['Talep kurum yöneticisine iletilir.', 'Kanıtlar ve açıklama incelenir.', 'Onaylanan talebin teslimi kurumda tamamlanır.', 'Teslim sonrası süreç kapanır; ilan kapatılır.']
+              ).map((text, i) => <li key={text}>{i + 1}. {text}</li>)}
             </ol>
           </div>
           {claim.handover && (

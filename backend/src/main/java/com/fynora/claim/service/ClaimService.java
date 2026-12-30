@@ -1,5 +1,8 @@
 package com.fynora.claim.service;
 
+import com.fynora.report.service.ListingRules;
+import com.fynora.claim.repository.DirectHandoverRepository;
+import com.fynora.claim.entity.DirectHandover;
 import com.fynora.claim.dto.AdminClaimDetailResponse;
 import com.fynora.claim.dto.AdminClaimSummaryResponse;
 import com.fynora.claim.dto.ClaimCreateRequest;
@@ -70,6 +73,8 @@ public class ClaimService {
     private final ClaimResponseMapper mapper;
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
+    private final DirectHandoverRepository directRepository;
+    private final ListingRules listingRules;
 
     public ClaimService(OwnershipClaimRepository claimRepository,
                         ClaimEvidenceRepository evidenceRepository,
@@ -78,7 +83,9 @@ public class ClaimService {
                         ClaimAccessService accessService,
                         ClaimResponseMapper mapper,
                         CurrentUserService currentUserService,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        DirectHandoverRepository directRepository,
+                        ListingRules listingRules) {
         this.claimRepository = claimRepository;
         this.evidenceRepository = evidenceRepository;
         this.reportRepository = reportRepository;
@@ -87,6 +94,8 @@ public class ClaimService {
         this.mapper = mapper;
         this.currentUserService = currentUserService;
         this.notificationService = notificationService;
+        this.directRepository = directRepository;
+        this.listingRules = listingRules;
     }
 
     // --- Talep sahibi işlemleri ---
@@ -116,6 +125,14 @@ public class ClaimService {
         }
         if (report.getReporter() != null && report.getReporter().getId().equals(claimant.getId())) {
             throw ApiException.conflict("Kendi ilanınıza sahiplik talebi oluşturamazsınız.");
+        }
+        if (report.isDirectHandover()) {
+            // Cevabı başka bir kullanıcı okuyacağı için hesap doğrulanmış olmalı ve iletişim bilgisi içermemelidir.
+            listingRules.assertVerified(claimant);
+            DirectClaimService.assertNoContact(justification, verificationDetails);
+            if (!evidenceDescriptions.isEmpty()) {
+                throw ApiException.badRequest("Bu ilanda kanıt eklenmez; gizli soruyu cevaplamanız yeterlidir.");
+            }
         }
         claimRepository.findByClaimantIdAndItemReportId(claimant.getId(), report.getId()).ifPresent(existing -> {
             if (existing.getStatus() == ClaimStatus.PENDING || existing.getStatus() == ClaimStatus.APPROVED) {
@@ -239,26 +256,7 @@ public class ClaimService {
         OwnershipClaim claim = claimRepository.findForUpdateById(claimId)
                 .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
         accessService.assertCanManageClaim(manager, claim);
-        if (claim.getStatus() != ClaimStatus.PENDING) {
-            throw ApiException.conflict("Yalnızca bekleyen talepler onaylanabilir.");
-        }
-        ClaimAccessService.assertNotOwnClaim(manager, claim);
-        String validatedNote = validateNote(note);
-        if (report.getStatus() != ReportStatus.PUBLISHED) {
-            throw ApiException.conflict("İlan yayında olmadığı için talep onaylanamaz.");
-        }
-        if (claimRepository.existsByItemReportIdAndStatus(report.getId(), ClaimStatus.APPROVED)
-                || claimRepository.existsByItemReportIdAndStatus(report.getId(), ClaimStatus.COMPLETED)) {
-            throw ApiException.conflict("Bu ilan için zaten onaylanmış bir sahiplik talebi bulunuyor.");
-        }
-        Instant now = Instant.now();
-        claim.setStatus(ClaimStatus.APPROVED);
-        claim.setDecidedBy(manager);
-        claim.setDecidedAt(now);
-        claim.setDecisionNote(validatedNote);
-        rejectOtherActiveClaims(report.getId(), claimId, manager, now, AUTO_REJECT_NOTE);
-        flushWithConflictHandling();
-        notificationService.notifyClaimApproved(claim);
+        applyApproval(report, claim, manager, note);
         return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
     }
 
@@ -268,16 +266,7 @@ public class ClaimService {
         OwnershipClaim claim = claimRepository.findForUpdateById(claimId)
                 .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
         accessService.assertCanManageClaim(manager, claim);
-        if (claim.getStatus() != ClaimStatus.PENDING) {
-            throw ApiException.conflict("Yalnızca bekleyen talepler reddedilebilir.");
-        }
-        String validatedNote = validateNote(note);
-        claim.setStatus(ClaimStatus.REJECTED);
-        claim.setDecidedBy(manager);
-        claim.setDecidedAt(Instant.now());
-        claim.setDecisionNote(validatedNote);
-        flushWithConflictHandling();
-        notificationService.notifyClaimRejected(claim);
+        applyRejection(claim, manager, note);
         return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
     }
 
@@ -295,24 +284,66 @@ public class ClaimService {
         OwnershipClaim claim = claimRepository.findForUpdateById(claimId)
                 .orElseThrow(() -> ApiException.notFound("Sahiplik talebi bulunamadı."));
         accessService.assertCanManageClaim(manager, claim);
+        applyRevocation(claim, manager, note);
+        return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
+    }
+
+    // --- Yardımcılar ---
+
+    /** Onayın ortak bölümü: yönetici veya (elden teslimde) eşyayı bulan kişi. İlan ve talep kilitli olmalıdır. */
+    void applyApproval(ItemReport report, OwnershipClaim claim, User decider, String note) {
+        if (claim.getStatus() != ClaimStatus.PENDING) {
+            throw ApiException.conflict("Yalnızca bekleyen talepler onaylanabilir.");
+        }
+        ClaimAccessService.assertNotOwnClaim(decider, claim);
+        String validatedNote = validateNote(note);
+        if (report.getStatus() != ReportStatus.PUBLISHED) {
+            throw ApiException.conflict("İlan yayında olmadığı için talep onaylanamaz.");
+        }
+        if (claimRepository.existsByItemReportIdAndStatus(report.getId(), ClaimStatus.APPROVED)
+                || claimRepository.existsByItemReportIdAndStatus(report.getId(), ClaimStatus.COMPLETED)) {
+            throw ApiException.conflict("Bu ilan için zaten onaylanmış bir sahiplik talebi bulunuyor.");
+        }
+        Instant now = Instant.now();
+        claim.setStatus(ClaimStatus.APPROVED);
+        claim.setDecidedBy(decider);
+        claim.setDecidedAt(now);
+        claim.setDecisionNote(validatedNote);
+        rejectOtherActiveClaims(report.getId(), claim.getId(), decider, now, AUTO_REJECT_NOTE);
+        flushWithConflictHandling();
+        notificationService.notifyClaimApproved(claim);
+    }
+
+    void applyRejection(OwnershipClaim claim, User decider, String note) {
+        if (claim.getStatus() != ClaimStatus.PENDING) {
+            throw ApiException.conflict("Yalnızca bekleyen talepler reddedilebilir.");
+        }
+        String validatedNote = validateNote(note);
+        claim.setStatus(ClaimStatus.REJECTED);
+        claim.setDecidedBy(decider);
+        claim.setDecidedAt(Instant.now());
+        claim.setDecisionNote(validatedNote);
+        flushWithConflictHandling();
+        notificationService.notifyClaimRejected(claim);
+    }
+
+    void applyRevocation(OwnershipClaim claim, User decider, String note) {
         if (claim.getStatus() != ClaimStatus.APPROVED) {
             throw ApiException.conflict("Yalnızca onaylanmış ve teslim edilmemiş taleplerin onayı geri alınabilir.");
         }
         String validatedNote = validateNote(note);
         reopenAutoRejectedClaims(claim);
         claim.setStatus(ClaimStatus.REJECTED);
-        claim.setDecidedBy(manager);
+        claim.setDecidedBy(decider);
         claim.setDecidedAt(Instant.now());
         claim.setDecisionNote(validatedNote);
         flushWithConflictHandling();
         notificationService.notifyClaimRejected(claim);
-        return mapper.toAdminDetail(claimRepository.findById(claimId).orElse(claim));
     }
 
-    // --- Yardımcılar ---
-
-    /** Onayı düşen talep nedeniyle otomatik reddedilmiş talepleri yeniden PENDING yapar. */
+    /** Onayı düşen talebin buluşmasını siler; onun yüzünden otomatik reddedilmiş talepleri yeniden PENDING yapar. */
     private void reopenAutoRejectedClaims(OwnershipClaim approvedClaim) {
+        directRepository.findByClaimId(approvedClaim.getId()).ifPresent(DirectHandover::clearMeeting);
         for (OwnershipClaim other : claimRepository.findByItemReportId(approvedClaim.getItemReport().getId())) {
             if (!other.getId().equals(approvedClaim.getId())
                     && other.getStatus() == ClaimStatus.REJECTED

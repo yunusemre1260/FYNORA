@@ -74,6 +74,11 @@ fynora:
     # Bir kisinin 24 saatte verebilecegi ilan sayisi; 0 sinirsiz. Kurum yoneticileri sinira girmez.
     daily-limit: ${FYNORA_LISTING_DAILY_LIMIT:0}
 
+  # Kurumu olmayan buluntu ilaninda "guvenlige biraktim" / "elden verecegim" secenegi. false: yeni ilanlarda kapanir,
+  # talebe yine yonetici karar verir; acilmis ilanlar kendi yolunda tamamlanir.
+  direct-handover:
+    enabled: ${FYNORA_DIRECT_HANDOVER:true}
+
   # Saklama sureleri (gun). BOS BIRAKILAN SURE UYGULANMAZ, o turde hicbir kayit kendiliginden silinmez.
   # Sureler hukuki degerlendirmeyle belirlenmelidir; bkz. docs/KVKK.md.
   retention:
